@@ -120,6 +120,11 @@ describe('cyberdeck-covers', () => {
     el.hass = withState(h, e('cover.office', 'open', { current_position: 60, supported_features: 15 }));
     expect(el.shouldUpdate(new Map([['hass', h]]))).toBe(true);
   });
+  it('tube names may wrap on two lines instead of being cut', async () => {
+    const el = await mount('cyberdeck-covers', { entities: IDS }, mockHass(covers()));
+    const css = (el.constructor as any).styles.map((x: any) => x.cssText).join('');
+    expect(css).toMatch(/-webkit-line-clamp:\s*2/);
+  });
   it('french', async () => {
     const el = await mount('cyberdeck-covers', { entities: IDS }, mockHass(covers(), 'fr'));
     expect(tube(el, 'cover.office').textContent).toContain('PARTIEL');

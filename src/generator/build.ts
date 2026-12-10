@@ -95,19 +95,34 @@ export function pickEnergy(input: GenInput): { grid?: string; solar?: string; ho
   return { grid: grid.id, solar: solar?.id, home: home?.id };
 }
 
+/** Drop a leading word that most names share ("Volet Salon", "Volet Bureau" → "Salon", "Bureau"). */
+function dropCommonFirstWord<T extends { name: string }>(items: T[]): T[] {
+  const first = (n: string) => n.split(/\s+/)[0].toLowerCase();
+  const counts = new Map<string, number>();
+  for (const i of items) if (/\s/.test(i.name.trim())) counts.set(first(i.name), (counts.get(first(i.name)) ?? 0) + 1);
+  const [word, n] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
+  if (n < 2 || n * 2 < items.length) return items;
+  return items.map((i) => (/\s/.test(i.name.trim()) && first(i.name) === word ? { ...i, name: i.name.trim().split(/\s+/).slice(1).join(' ') } : i));
+}
+
 export function buildDashboard(input: GenInput): LovelaceConfig {
   const L = (k: string) => tLang(input.language, 'gen.' + k);
   const areaName = new Map(input.areas.map((a) => [a.area_id, a.name]));
   const name = (c: Candidate) => (c.area ? areaName.get(c.area) : undefined) ?? c.st.attributes.friendly_name ?? c.id;
-  const sections: Array<{ type: 'grid'; cards: CardConfig[] }> = [];
+  const sections: Array<{ type: 'grid'; column_span?: number; cards: CardConfig[] }> = [];
 
   const climates = pickClimates(input);
   const uniqueIn = (list: Candidate[], c: Candidate) => !!c.area && list.filter((o) => o.area === c.area).length === 1;
   const label = (list: Candidate[], c: Candidate) => (uniqueIn(list, c) ? name(c) : c.st.attributes.friendly_name ?? c.id);
   if (climates.length) {
-    sections.push({ type: 'grid', cards: [
+    // Many thermostats: compact cards, 3 per row, on a double-width section so they fit a tablet.
+    const many = climates.length > 4;
+    sections.push({ type: 'grid', ...(many ? { column_span: 2 } : {}), cards: [
       { type: 'heading', heading: L('climate') },
-      ...climates.map((c) => ({ type: 'custom:cyberdeck-thermostat', entity: c.id, name: label(climates, c), grid_options: { columns: 6 } })),
+      ...climates.map((c) => ({
+        type: 'custom:cyberdeck-thermostat', entity: c.id, name: label(climates, c),
+        ...(many ? { compact: true } : {}), grid_options: { columns: many ? 4 : 6 },
+      })),
     ] });
   }
 
@@ -117,7 +132,7 @@ export function buildDashboard(input: GenInput): LovelaceConfig {
     const shutters = covers.filter((c) => !gates.includes(c));
     const cardFor = (title: string, list: Candidate[]): CardConfig => ({
       type: 'custom:cyberdeck-covers', title, grid_options: { columns: 12 },
-      entities: list.map((c) => ({ entity: c.id, name: label(list, c) })),
+      entities: dropCommonFirstWord(list.map((c) => ({ entity: c.id, name: label(list, c) }))),
     });
     const cards = [
       ...(shutters.length ? [cardFor(L('covers'), shutters)] : []),

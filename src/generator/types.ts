@@ -12,5 +12,5 @@ export interface GenInput {
   options?: { exclude_entities?: string[] };
 }
 export type CardConfig = Record<string, any> & { type: string };
-export interface LovelaceView { title: string; path: string; icon?: string; type?: string; max_columns?: number; sections?: Array<{ type: 'grid'; cards: CardConfig[] }> }
+export interface LovelaceView { title: string; path: string; icon?: string; type?: string; max_columns?: number; sections?: Array<{ type: 'grid'; column_span?: number; cards: CardConfig[] }> }
 export interface LovelaceConfig { title: string; views: LovelaceView[] }

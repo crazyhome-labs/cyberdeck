@@ -131,7 +131,8 @@ export class CyberdeckCovers extends LitElement {
     .tube { display: flex; flex-direction: column; align-items: center; background: rgba(0,229,255,.04);
       border: 1px solid rgba(0,229,255,.12); border-radius: 12px; padding: 6px 4px; }
     .tube.unavailable { opacity: .45; }
-    .tname { font-size: 11px; text-align: center; color: #bfeaf5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .tname { font-size: 11px; line-height: 1.2; text-align: center; color: #bfeaf5; overflow: hidden; max-width: 100%; min-height: 2.4em;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
     .glass { width: 34px; height: 88px; cursor: pointer; touch-action: manipulation; }
     .shell { fill: rgba(255,255,255,.04); stroke: rgba(0,229,255,.35); stroke-width: 1.5; }
     .pct { font-size: 15px; font-weight: 500; }

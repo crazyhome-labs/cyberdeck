@@ -77,6 +77,10 @@ describe('cyberdeck-thermostat', () => {
       expect(b.textContent!.trim()).toBe('');
     }
   });
+  it('compact option shrinks the gauge', async () => {
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room', compact: true }, mockHass([climateLiving()]));
+    expect(sr(el).querySelector('ha-card')!.classList.contains('compact')).toBe(true);
+  });
   it('heat button calls set_hvac_mode', async () => {
     const h = mockHass([climateLiving({}, 'off')]);
     const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, h);

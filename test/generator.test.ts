@@ -168,3 +168,34 @@ describe('buildDashboard — real-world setups', () => {
     expect(all.some((c) => c.type === 'markdown' && /No climate, cover or grid power/.test(c.content))).toBe(true);
   });
 });
+
+describe('buildDashboard — layout and names', () => {
+  const reg = (entity_id: string, device_id: string | null, area_id: string | null = null) =>
+    ({ entity_id, device_id, area_id, hidden_by: null, disabled_by: null, entity_category: null });
+
+  it('a leading word shared by most cover names is dropped ("Volet Salon" → "Salon")', () => {
+    const h = home();
+    for (const [id, fn] of [['cover.v1', 'Volet Salon'], ['cover.v2', 'Volet salle à manger'], ['cover.v3', 'Volet Bureau']]) {
+      h.states[id] = e(id, 'open', { current_position: 100, friendly_name: fn });
+      h.entities.push(reg(id, null, null));
+    }
+    for (const id of ['cover.living', 'cover.bedroom', 'cover.kitchen']) h.states[id].attributes.friendly_name = 'Volet ' + id.split('.')[1];
+    const names = ofType(buildDashboard(h), 'covers')[0].entities.map((x: any) => x.name);
+    expect(names).toContain('Salon');
+    expect(names).toContain('salle à manger');
+    expect(names.some((n: string) => /^Volet /.test(n))).toBe(false);
+  });
+  it('many thermostats: compact cards, 3 per row, in a double-width section', () => {
+    const h = home();
+    for (let i = 0; i < 6; i++) { const id = `climate.z${i}`; h.states[id] = e(id, 'heat', { preset_modes: [] }); h.entities.push(reg(id, null, null)); }
+    const sec = buildDashboard(h).views[0].sections!.find((s) => s.cards.some((c) => c.type === 'custom:cyberdeck-thermostat'))!;
+    expect(sec.column_span).toBe(2);
+    const th = sec.cards.filter((c) => c.type === 'custom:cyberdeck-thermostat');
+    expect(th.every((c) => c.compact === true && c.grid_options.columns === 4)).toBe(true);
+  });
+  it('few thermostats keep the normal size', () => {
+    const sec = buildDashboard(home()).views[0].sections!.find((s) => s.cards.some((c) => c.type === 'custom:cyberdeck-thermostat'))!;
+    expect(sec.column_span).toBeUndefined();
+    expect(sec.cards.filter((c) => c.type === 'custom:cyberdeck-thermostat').every((c) => !c.compact)).toBe(true);
+  });
+});

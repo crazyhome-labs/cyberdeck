@@ -10,7 +10,7 @@ import { mdiFire, mdiSnowflake, mdiPower, mdiRocketLaunch } from '@mdi/js';
 
 export interface ThermostatConfig {
   type?: string; entity: string; name?: string; temperature_sensor?: string;
-  show_modes?: boolean; boost_return_preset?: string;
+  show_modes?: boolean; boost_return_preset?: string; compact?: boolean;
 }
 
 const num = (v: unknown): number | null => {
@@ -98,7 +98,7 @@ export class CyberdeckThermostat extends LitElement {
     const boost = presets.includes('boost');
     const inBoost = a.preset_mode === 'boost';
 
-    return html`<ha-card>
+    return html`<ha-card class=${c.compact ? 'compact' : ''}>
       <div class="name">${name}</div>
       <div class="body">
         <svg viewBox="0 0 140 120" class="gauge">
@@ -131,6 +131,9 @@ export class CyberdeckThermostat extends LitElement {
     .boost[active] { background: rgba(255,0,170,.25); border-color: #ff00aa; }
     .ic { width: 18px; height: 18px; fill: currentColor; display: block; margin: auto; }
     .boost .ic { fill: #ff6ad5; }
+    .compact .gauge { max-width: 128px; }
+    .compact .btns { margin-top: 6px; gap: 4px; }
+    .compact .nb { min-width: 30px; min-height: 28px; padding: 4px 6px; }
     .unavail { padding: 24px 0; text-align: center; }
   `];
 }
