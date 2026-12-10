@@ -1,49 +1,51 @@
 {
- "state": {
-  "heating": "CHAUFFE",
-  "cooling": "REFROIDIT",
-  "idle": "VEILLE",
-  "off": "ARRÊT",
-  "unavailable": "indisponible",
-  "open": "OUVERT",
-  "closed": "FERMÉ",
-  "partial": "PARTIEL",
-  "moving": "EN MOUVEMENT"
- },
- "action": {
-  "heat": "Chaud",
-  "cool": "Froid",
-  "off": "Arrêt",
-  "boost": "Boost",
-  "open_all": "Tout ouvrir",
-  "close_all": "Tout fermer",
-  "confirm_close_all": "Fermer tous les volets ?"
- },
- "covers": {
-  "all_closed": "Tout est fermé",
-  "open": "ouverts"
- },
- "energy": {
-  "solar": "Solaire",
-  "grid": "Réseau",
-  "home": "Maison",
-  "self": "autonomie",
-  "pro": "Pro"
- },
- "gen": {
-  "title": "Cyberdeck",
-  "climate": "Climat",
-  "covers": "Volets",
-  "energy": "Énergie",
-  "other": "Autres",
-  "home": "Maison",
-  "gates": "Portails & garage",
-  "empty": "Aucun thermostat, volet ou capteur de puissance réseau trouvé pour l'instant. Ajoutez des appareils à Home Assistant (ou rangez-les dans des pièces) puis rechargez cette page."
- },
- "setup": {
-  "text": "Crée en un clic un tableau de bord néon complet à partir de tes pièces et appareils. Tes tableaux existants ne sont jamais modifiés.",
-  "button": "Créer mon tableau Cyberdeck",
-  "need_admin": "Demande à un administrateur de créer le tableau Cyberdeck.",
-  "error": "Impossible de créer le tableau :"
- }
+  "state": {
+    "heating": "CHAUFFE",
+    "cooling": "REFROIDIT",
+    "idle": "VEILLE",
+    "off": "ARRÊT",
+    "unavailable": "indisponible",
+    "open": "OUVERT",
+    "closed": "FERMÉ",
+    "partial": "PARTIEL",
+    "moving": "EN MOUVEMENT"
+  },
+  "action": {
+    "heat": "Chaud",
+    "cool": "Froid",
+    "off": "Arrêt",
+    "boost": "Boost",
+    "open_all": "Tout ouvrir",
+    "close_all": "Tout fermer",
+    "confirm_close_all": "Fermer tous les volets ?"
+  },
+  "covers": {
+    "all_closed": "Tout est fermé",
+    "open": "ouverts"
+  },
+  "energy": {
+    "solar": "Solaire",
+    "grid": "Réseau",
+    "home": "Maison",
+    "self": "autonomie",
+    "pro": "Pro"
+  },
+  "gen": {
+    "title": "Cyberdeck",
+    "climate": "Climat",
+    "covers": "Volets",
+    "energy": "Énergie",
+    "other": "Autres",
+    "home": "Maison",
+    "gates": "Portails & garage",
+    "empty": "Aucun thermostat, volet ou capteur de puissance réseau trouvé pour l'instant. Ajoutez des appareils à Home Assistant (ou rangez-les dans des pièces) puis rechargez cette page.",
+    "error": "Le tableau n'a pas pu être généré :",
+    "error_hint": "La lecture des pièces, appareils et entités nécessite un compte administrateur."
+  },
+  "setup": {
+    "text": "Crée en un clic un tableau de bord néon complet à partir de tes pièces et appareils. Tes tableaux existants ne sont jamais modifiés.",
+    "button": "Créer mon tableau Cyberdeck",
+    "need_admin": "Demande à un administrateur de créer le tableau Cyberdeck.",
+    "error": "Impossible de créer le tableau :"
+  }
 }

@@ -47,6 +47,18 @@ describe('buildDashboard', () => {
     expect(names).toContain('Lounge');
     expect(names).toContain('Bedroom');
   });
+  it('a home with many shutters gets several cards of at most 20', () => {
+    const h = home();
+    for (let i = 0; i < 45; i++) {
+      const id = `cover.extra_${i}`;
+      h.states[id] = e(id, 'closed', { current_position: 0, supported_features: 15, friendly_name: `Extra ${i}` });
+      h.entities.push({ entity_id: id, device_id: null, area_id: null, hidden_by: null, disabled_by: null, entity_category: null });
+    }
+    const cards = ofType(buildDashboard(h), 'covers').filter((c) => c.entities.length && !c.entities.some((x: any) => x.entity === 'cover.gate'));
+    expect(cards.length).toBe(3);
+    expect(Math.max(...cards.map((c) => c.entities.length))).toBeLessThanOrEqual(20);
+    expect(cards.reduce((n, c) => n + c.entities.length, 0)).toBe(48);
+  });
   it('one cover per device and no groups, hidden, disabled or unknown covers', () => {
     const ids = coverIds(buildDashboard(home()));
     expect(ids.sort()).toEqual(['cover.bedroom', 'cover.gate', 'cover.kitchen', 'cover.living']);
@@ -99,7 +111,7 @@ describe('buildDashboard', () => {
     h.entities.push({ entity_id: 'sensor.meter_puissance_consommee', device_id: 'd_meter', area_id: null, hidden_by: null, disabled_by: null, entity_category: null });
     expect(ofType(buildDashboard(h), 'energy')[0].home_power).toBe('sensor.meter_puissance_consommee');
   });
-  it('large homes stay fast with one shutters card', () => {
+  it('large homes stay fast and keep every shutter', () => {
     const h = home();
     for (let i = 0; i < 60; i++) {
       const id = `cover.c${i}`; const dev = `dc${i}`; const area = ['living', 'bedroom', 'kitchen'][i % 3];
@@ -114,8 +126,8 @@ describe('buildDashboard', () => {
     const t0 = performance.now();
     const cfg = buildDashboard(h);
     expect(performance.now() - t0).toBeLessThan(200);
-    const cv = ofType(cfg, 'covers');
-    expect(cv[0].entities.length).toBe(63);
+    const cv = ofType(cfg, 'covers').filter((c) => !c.entities.some((x: any) => x.entity === 'cover.gate'));
+    expect(cv.reduce((n, c) => n + c.entities.length, 0)).toBe(63);
   });
   it('french titles', () => {
     const h = home(); h.language = 'fr';

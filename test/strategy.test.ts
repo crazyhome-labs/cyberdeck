@@ -59,4 +59,21 @@ describe('dashboard strategy custom:cyberdeck', () => {
     expect(card.type).toBe('markdown');
     expect(card.content).toContain('boom');
   });
+  it('registry failure message follows the user language', async () => {
+    const { hass } = hassFor(true);
+    const cfg = await S().generate({ type: 'custom:cyberdeck' }, hass);
+    expect(cfg.views[0].cards[0].content).toContain('administrateur');
+  });
+  it('both branches use the same language fallback (hass.language when locale is missing)', async () => {
+    const h = home();
+    const hass = {
+      states: h.states, language: 'fr',
+      areas: Object.fromEntries(h.areas.map((a) => [a.area_id, a])),
+      devices: Object.fromEntries(h.devices.map((d) => [d.id, d])),
+      entities: Object.fromEntries(h.entities.filter((x) => !x.disabled_by).map((x) => [x.entity_id, { entity_id: x.entity_id, device_id: x.device_id, area_id: x.area_id, hidden: !!x.hidden_by, entity_category: x.entity_category }])),
+      callWS: async () => { throw new Error('no'); },
+    };
+    const cfg = await S().generate({ type: 'custom:cyberdeck' }, hass);
+    expect(cfg.views[0].title).toBe('Maison');
+  });
 });

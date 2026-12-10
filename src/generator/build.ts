@@ -143,13 +143,17 @@ export function buildDashboard(input: GenInput): LovelaceConfig {
       const merged = items.map((i) => own.find((o) => o.entity === i.entity) ?? i);
       return dropCommonFirstWord(merged).map(({ entity, name }) => ({ entity, name }));
     };
-    const cardFor = (title: string, list: Candidate[]): CardConfig => ({
-      type: 'custom:cyberdeck-covers', title, grid_options: { columns: 12 },
-      entities: namesFor(list),
+    const cardFor = (title: string, entities: Array<{ entity: string; name: string }>): CardConfig => ({
+      type: 'custom:cyberdeck-covers', title, grid_options: { columns: 12 }, entities,
     });
+    // Names are computed over all shutters, then very large homes get cards of at most 20.
+    const MAX = 20;
+    const named = namesFor(shutters);
+    const groups: Array<typeof named> = [];
+    for (let i = 0; i < named.length; i += MAX) groups.push(named.slice(i, i + MAX));
     const cards = [
-      ...(shutters.length ? [cardFor(L('covers'), shutters)] : []),
-      ...(gates.length ? [cardFor(L('gates'), gates)] : []),
+      ...groups.map((g, i) => cardFor(groups.length > 1 ? `${L('covers')} ${i + 1}/${groups.length}` : L('covers'), g)),
+      ...(gates.length ? [cardFor(L('gates'), namesFor(gates))] : []),
     ];
     sections.push({ type: 'grid', cards: [{ type: 'heading', heading: L('covers') }, ...cards] });
   }

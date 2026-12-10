@@ -9,7 +9,7 @@
 Add the **Cyberdeck Setup** card anywhere (card picker → *Cyberdeck Setup*) and press **Create my Cyberdeck dashboard**. A new dashboard called *Cyberdeck* appears in the sidebar, built from your own rooms and devices:
 
 - one thermostat per climate entity (a virtual thermostat that drives a real unit replaces it),
-- one covers card for shutters and blinds, another one for gates and garage doors,
+- one covers card for shutters and blinds (split into cards of 20 in very large homes), another one for gates and garage doors,
 - an energy card if a grid power sensor is found (solar and home power from the same meter when available).
 
 Your existing dashboards are never modified. The Cyberdeck dashboard follows your home automatically: add a device and it shows up. Prefer YAML? Create an empty dashboard and set its raw configuration to:
@@ -22,6 +22,8 @@ strategy:
 ```
 
 Want to customise it by hand? Use *Edit dashboard → Take control* to turn it into a normal dashboard.
+
+Good to know: entities defined in YAML without a `unique_id` are not in Home Assistant's entity registry, so the generator does not see them. Add them by hand with the cards below.
 
 ## Free cards
 

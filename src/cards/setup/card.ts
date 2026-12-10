@@ -20,16 +20,31 @@ export class CyberdeckSetup extends LitElement {
     this._busy = true; this._msg = '';
     try {
       const list: Array<{ url_path: string }> = await this.hass.callWS({ type: 'lovelace/dashboards/list' });
+      const save = () => this.hass.callWS({ type: 'lovelace/config/save', url_path: DASHBOARD_PATH, config: { strategy: { type: 'custom:cyberdeck' } } });
       if (!list.some((d) => d.url_path === DASHBOARD_PATH)) {
         await this.hass.callWS({ type: 'lovelace/dashboards/create', url_path: DASHBOARD_PATH, title: 'Cyberdeck', icon: 'mdi:rocket-launch', show_in_sidebar: true, require_admin: false, mode: 'storage' });
-        await this.hass.callWS({ type: 'lovelace/config/save', url_path: DASHBOARD_PATH, config: { strategy: { type: 'custom:cyberdeck' } } });
+        await save();
+      } else {
+        // Repair a setup interrupted between create and save; never overwrite an existing config.
+        try { await this.hass.callWS({ type: 'lovelace/config', url_path: DASHBOARD_PATH }); }
+        catch (e: any) { if (e?.code === 'config_not_found') await save(); else throw e; }
       }
+      await this._panelReady();
       history.pushState(null, '', `/${DASHBOARD_PATH}/home`);
       window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
     } catch (err: any) {
       this._msg = `${t(this.hass, 'setup.error')} ${err?.message ?? err}`;
     } finally {
       this._busy = false;
+    }
+  }
+
+  /** The sidebar panel of a new dashboard appears a moment after creation; wait for it (max 3 s). */
+  private async _panelReady() {
+    for (let i = 0; i < 30; i++) {
+      const panels = this.hass?.panels;
+      if (!panels || panels[DASHBOARD_PATH]) return;
+      await new Promise((r) => setTimeout(r, 100));
     }
   }
 
