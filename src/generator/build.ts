@@ -5,7 +5,7 @@ import type { CardConfig, EntityEntry, GenInput, LovelaceConfig } from './types'
 const RX = {
   grid: /grid|réseau|reseau|\bnet\b|_net_|import|linky/i,
   solar: /solar|\bpv\b|_pv_|solaire|production/i,
-  home: /home|house|maison|consumption|consommation/i,
+  home: /home|house|maison|consum|consomm/i,
 };
 
 interface Candidate { id: string; st: HassEntity; reg: EntityEntry; area: string | null; device: string | null }

@@ -72,6 +72,14 @@ describe('buildDashboard', () => {
     const en = ofType(buildDashboard(home()), 'energy');
     expect(en[0].home_power).toBe('sensor.house_consumption');
   });
+  it('french meter naming (puissance consommée) is recognised as home power', () => {
+    const h = home();
+    delete h.states['sensor.house_consumption'];
+    h.entities = h.entities.filter((x) => x.entity_id !== 'sensor.house_consumption');
+    h.states['sensor.meter_puissance_consommee'] = e('sensor.meter_puissance_consommee', '1400', { unit_of_measurement: 'W', device_class: 'power', friendly_name: 'Compteur puissance consommée' });
+    h.entities.push({ entity_id: 'sensor.meter_puissance_consommee', device_id: 'd_meter', area_id: null, hidden_by: null, disabled_by: null, entity_category: null });
+    expect(ofType(buildDashboard(h), 'energy')[0].home_power).toBe('sensor.meter_puissance_consommee');
+  });
   it('large homes stay fast with one shutters card', () => {
     const h = home();
     for (let i = 0; i < 60; i++) {
