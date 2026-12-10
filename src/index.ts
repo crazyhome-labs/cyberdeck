@@ -4,6 +4,7 @@ import { CyberdeckCovers } from './cards/covers/card';
 import { CyberdeckCoversEditor } from './cards/covers/editor';
 import { CyberdeckEnergy } from './cards/energy/card';
 import { CyberdeckEnergyEditor } from './cards/energy/editor';
+import { CyberdeckDashboardStrategy } from './generator/strategy';
 
 declare global { interface Window { customCards?: Array<Record<string, unknown>> } }
 
@@ -23,3 +24,4 @@ card('cyberdeck-covers', 'Cyberdeck Covers', 'Neon tubes for your covers with gr
 define('cyberdeck-energy', CyberdeckEnergy);
 define('cyberdeck-energy-editor', CyberdeckEnergyEditor);
 card('cyberdeck-energy', 'Cyberdeck Energy', 'Solar / grid / home flows with self-sufficiency');
+define('ll-strategy-dashboard-cyberdeck', CyberdeckDashboardStrategy);
