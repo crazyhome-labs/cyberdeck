@@ -36,7 +36,8 @@
   "covers": "Volets",
   "energy": "Énergie",
   "other": "Autres",
-  "home": "Maison"
+  "home": "Maison",
+  "gates": "Portails & garage"
  },
  "setup": {
   "text": "Crée en un clic un tableau de bord néon complet à partir de tes pièces et appareils. Tes tableaux existants ne sont jamais modifiés.",

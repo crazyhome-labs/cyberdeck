@@ -36,7 +36,8 @@
   "covers": "Covers",
   "energy": "Energy",
   "other": "Other",
-  "home": "Home"
+  "home": "Home",
+  "gates": "Gates & garage"
  },
  "setup": {
   "text": "Build a complete neon dashboard from your rooms and devices in one click. Your existing dashboards are never touched.",

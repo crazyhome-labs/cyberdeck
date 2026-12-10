@@ -2,7 +2,6 @@ import type { HassEntity } from '../core/types';
 import { tLang } from '../core/i18n';
 import type { CardConfig, EntityEntry, GenInput, LovelaceConfig } from './types';
 
-const COVERS_PER_CARD = 9;
 const RX = {
   grid: /grid|réseau|reseau|\bnet\b|_net_|import|linky/i,
   solar: /solar|\bpv\b|_pv_|solaire|production/i,
@@ -43,13 +42,30 @@ const shorter = (a: Candidate, b: Candidate) => a.id.length < b.id.length;
 const presets = (c: Candidate) => (Array.isArray(c.st.attributes.preset_modes) ? c.st.attributes.preset_modes.length : 0);
 const morePresets = (a: Candidate, b: Candidate) => presets(a) > presets(b) || (presets(a) === presets(b) && shorter(a, b));
 
+/** Climates, one per device; a climate that references another one in its attributes (a virtual
+ * thermostat driving a real unit) replaces it and inherits its area. */
 export function pickClimates(input: GenInput): Candidate[] {
-  const perDevice = onePer(candidates(input, 'climate'), (c) => c.device, morePresets);
-  return onePer(perDevice, (c) => c.area, morePresets);
+  const list = onePer(candidates(input, 'climate'), (c) => c.device, morePresets);
+  const ids = new Set(list.map((c) => c.id));
+  const wrapped = new Map<string, Candidate>();
+  for (const c of list) {
+    const json = JSON.stringify(c.st.attributes);
+    for (const other of list) {
+      if (other !== c && ids.has(other.id) && json.includes(`"${other.id}"`)) wrapped.set(other.id, c);
+    }
+  }
+  return list
+    .filter((c) => !wrapped.has(c.id))
+    .map((c) => {
+      if (c.area) return c;
+      const inner = list.find((o) => wrapped.get(o.id) === c && o.area);
+      return inner ? { ...c, area: inner.area } : c;
+    });
 }
 
+const GATE_CLASSES = ['gate', 'garage', 'door'];
 export function pickCovers(input: GenInput): Candidate[] {
-  return onePer(candidates(input, 'cover'), (c) => c.device, shorter);
+  return onePer(candidates(input, 'cover').filter((c) => c.st.state !== 'unknown'), (c) => c.device, shorter);
 }
 
 export function pickEnergy(input: GenInput): { grid?: string; solar?: string; home?: string } {
@@ -57,8 +73,13 @@ export function pickEnergy(input: GenInput): { grid?: string; solar?: string; ho
   const label = (c: Candidate) => `${c.id} ${c.st.attributes.friendly_name ?? ''}`;
   const grid = power.find((c) => RX.grid.test(label(c)) && !RX.solar.test(label(c)));
   if (!grid) return {};
-  const solar = power.find((c) => c !== grid && RX.solar.test(label(c)));
-  const home = power.find((c) => c !== grid && c !== solar && RX.home.test(label(c)));
+  // Prefer sensors of the same meter (device) as the grid sensor, then any other.
+  const byMeter = (rx: RegExp, skip: Candidate[]) => {
+    const ok = power.filter((c) => !skip.includes(c) && rx.test(label(c)));
+    return ok.find((c) => grid.device && c.device === grid.device) ?? ok.find((c) => !c.area) ?? ok[0];
+  };
+  const solar = byMeter(RX.solar, [grid]);
+  const home = byMeter(RX.home, [grid, ...(solar ? [solar] : [])]);
   return { grid: grid.id, solar: solar?.id, home: home?.id };
 }
 
@@ -69,25 +90,28 @@ export function buildDashboard(input: GenInput): LovelaceConfig {
   const sections: Array<{ type: 'grid'; cards: CardConfig[] }> = [];
 
   const climates = pickClimates(input);
+  const uniqueIn = (list: Candidate[], c: Candidate) => !!c.area && list.filter((o) => o.area === c.area).length === 1;
+  const label = (list: Candidate[], c: Candidate) => (uniqueIn(list, c) ? name(c) : c.st.attributes.friendly_name ?? c.id);
   if (climates.length) {
     sections.push({ type: 'grid', cards: [
       { type: 'heading', heading: L('climate') },
-      ...climates.map((c) => ({ type: 'custom:cyberdeck-thermostat', entity: c.id, name: name(c), grid_options: { columns: 6 } })),
+      ...climates.map((c) => ({ type: 'custom:cyberdeck-thermostat', entity: c.id, name: label(climates, c), grid_options: { columns: 6 } })),
     ] });
   }
 
   const covers = pickCovers(input);
   if (covers.length) {
-    const perArea = new Map<string | null, Candidate[]>();
-    for (const c of covers) perArea.set(c.area, [...(perArea.get(c.area) ?? []), c]);
-    const item = (c: Candidate, group: Candidate[]) => {
-      const unique = group.filter((g) => g.area === c.area).length === 1;
-      return { entity: c.id, name: unique ? name(c) : c.st.attributes.friendly_name ?? c.id };
-    };
-    const cards: CardConfig[] = covers.length > COVERS_PER_CARD
-      ? [...perArea.entries()].map(([area, list]) => ({ type: 'custom:cyberdeck-covers', title: area ? areaName.get(area) ?? L('other') : L('other'), entities: list.map((c) => ({ entity: c.id, name: c.st.attributes.friendly_name ?? c.id })) }))
-      : [{ type: 'custom:cyberdeck-covers', title: L('covers'), entities: covers.map((c) => item(c, covers)) }];
-    sections.push({ type: 'grid', cards: [{ type: 'heading', heading: L('covers') }, ...cards.map((c) => ({ ...c, grid_options: { columns: 12 } }))] });
+    const gates = covers.filter((c) => GATE_CLASSES.includes(c.st.attributes.device_class));
+    const shutters = covers.filter((c) => !gates.includes(c));
+    const cardFor = (title: string, list: Candidate[]): CardConfig => ({
+      type: 'custom:cyberdeck-covers', title, grid_options: { columns: 12 },
+      entities: list.map((c) => ({ entity: c.id, name: label(list, c) })),
+    });
+    const cards = [
+      ...(shutters.length ? [cardFor(L('covers'), shutters)] : []),
+      ...(gates.length ? [cardFor(L('gates'), gates)] : []),
+    ];
+    sections.push({ type: 'grid', cards: [{ type: 'heading', heading: L('covers') }, ...cards] });
   }
 
   const en = pickEnergy(input);
