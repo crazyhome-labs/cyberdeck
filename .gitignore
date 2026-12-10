@@ -2,3 +2,5 @@ node_modules/
 dist/
 .superpowers/
 test/visual/out/
+.privacy-patterns
+test-results/

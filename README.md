@@ -1,0 +1,67 @@
+# Cyberdeck
+
+**Neon HUD cards for Home Assistant** — a dark, glowing control-room look for your thermostats, covers and energy flows. Built for wall tablets: light, fast, and touch-friendly.
+
+![Cyberdeck free cards](docs/screenshot.png)
+
+## Free cards
+
+| Card | What it shows |
+|------|---------------|
+| `custom:cyberdeck-thermostat` | Arc gauge, live state (HEATING / COOLING / preset), heat / cool / off buttons, one-tap boost |
+| `custom:cyberdeck-covers` | One neon tube per cover with position, status and ▲ ■ ▼, plus open-all / close-all |
+| `custom:cyberdeck-energy` | Solar / grid / home flows with self-sufficiency ring |
+
+All three have a visual editor and speak English and French.
+
+## Install
+
+**HACS** → ⋮ → *Custom repositories* → add `https://github.com/crazyhome-labs/cyberdeck` (type *Dashboard*) → install **Cyberdeck** → reload the browser.
+
+Manual: copy `cyberdeck.js` from the latest release to `/config/www/cyberdeck/` and add the resource `/local/cyberdeck/cyberdeck.js` (JavaScript module).
+
+Requires Home Assistant 2026.10 or newer.
+
+## Examples
+
+```yaml
+type: custom:cyberdeck-thermostat
+entity: climate.living_room
+temperature_sensor: sensor.living_room_temperature   # optional, more accurate than the unit's own
+boost_return_preset: comfort                          # preset used when you tap boost again
+```
+
+```yaml
+type: custom:cyberdeck-covers
+title: Covers
+confirm_close_all: true
+entities:
+  - cover.kitchen
+  - entity: cover.office
+    name: Office
+```
+
+Tap a tube to toggle, long-press it for details.
+
+```yaml
+type: custom:cyberdeck-energy
+solar_power: sensor.solar_power
+grid_power: sensor.grid_power        # import positive, export negative
+home_power: sensor.home_power        # optional, computed if missing
+grid_export_negative: true           # set false if your meter reports export as positive
+animate: false                       # animated flows (off by default to save tablet CPU)
+```
+
+## Performance
+
+Each card redraws only when one of its own entities changes, uses plain SVG, and has no animation unless you turn it on.
+
+## Cyberdeck Pro (coming soon)
+
+House façade with live windows, robot and camera rooms, whole-house climate, battery / EV / tariff in the energy card, extra themes and a one-click dashboard generator.
+
+## Support
+
+If Cyberdeck makes your wall tablet look great, you can support the work: ☕ Buy Me a Coffee (link coming soon).
+
+MIT © crazyhome-labs
