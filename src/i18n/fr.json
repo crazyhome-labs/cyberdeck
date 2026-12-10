@@ -37,5 +37,11 @@
   "energy": "Énergie",
   "other": "Autres",
   "home": "Maison"
+ },
+ "setup": {
+  "text": "Crée en un clic un tableau de bord néon complet à partir de tes pièces et appareils. Tes tableaux existants ne sont jamais modifiés.",
+  "button": "Créer mon tableau Cyberdeck",
+  "need_admin": "Demande à un administrateur de créer le tableau Cyberdeck.",
+  "error": "Impossible de créer le tableau :"
  }
 }
