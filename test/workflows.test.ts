@@ -6,9 +6,11 @@ describe('ci workflows', () => {
     const v = readFileSync('.github/workflows/validate.yml', 'utf8');
     expect(v).not.toContain('hacs/action');
   });
-  it('release workflow attaches the bundle when a release is published', () => {
+  it('release workflow creates the release from package.json version on push to main', () => {
     const r = readFileSync('.github/workflows/release.yml', 'utf8');
-    expect(r).toMatch(/release:\s*\n\s*types:\s*\[published\]/);
+    expect(r).toMatch(/push:\s*\n\s*branches:\s*\[main\]/);
+    expect(r).toContain('package.json');
+    expect(r).toContain('gh release create');
     expect(r).toContain('dist/cyberdeck.js');
   });
   it('HACS check runs only once a release (with its asset) exists', () => {

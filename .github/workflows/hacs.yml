@@ -1,5 +1,5 @@
 name: HACS validation
-# Runs after the Release workflow has attached cyberdeck.js, because HACS looks for it in the release assets.
+# Runs after the Release workflow has published cyberdeck.js, because HACS looks for it in the release assets.
 on:
   workflow_run:
     workflows: [Release]

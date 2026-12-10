@@ -1,8 +1,10 @@
 name: Release
-# Publish a release on GitHub (tag vX.Y) and this workflow builds, tests and attaches cyberdeck.js.
+# Bump "version" in package.json and push to main: this workflow tags vMAJOR.MINOR
+# (e.g. 1.0.0 -> v1.0, 1.2.3 -> v1.2.3), builds, tests and publishes the release with cyberdeck.js.
 on:
-  release:
-    types: [published]
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -10,12 +12,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Version from package.json
+        id: v
+        run: |
+          V=$(node -p "require('./package.json').version")
+          V=${V%.0}
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
+      - name: Skip if this version is already released
+        id: exists
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          if gh release view "${{ steps.v.outputs.tag }}" >/dev/null 2>&1; then echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-node@v4
+        if: steps.exists.outputs.skip == 'false'
         with: { node-version: 22 }
-      - run: npm ci
-      - run: npm run build
-      - run: npm test
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.event.release.tag_name }}
-          files: dist/cyberdeck.js
+      - if: steps.exists.outputs.skip == 'false'
+        run: npm ci && npm run build && npm test
+      - name: Publish release
+        if: steps.exists.outputs.skip == 'false'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release create "${{ steps.v.outputs.tag }}" dist/cyberdeck.js \
+            --target "${{ github.sha }}" --title "Cyberdeck ${{ steps.v.outputs.tag }}" --generate-notes
