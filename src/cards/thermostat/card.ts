@@ -6,6 +6,7 @@ import { tempColor } from '../../core/colors';
 import { valueToAngle, arcPath } from '../../core/geometry';
 import { t } from '../../core/i18n';
 import { cardShell, neonButton } from '../../core/styles';
+import { mdiFire, mdiSnowflake, mdiPower, mdiRocketLaunch } from '@mdi/js';
 
 export interface ThermostatConfig {
   type?: string; entity: string; name?: string; temperature_sensor?: string;
@@ -18,7 +19,8 @@ const num = (v: unknown): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 const fmt = (n: number) => (Math.round(n * 10) / 10).toString();
-const MODE_ICONS: Record<string, string> = { heat: '🔥', cool: '❄', off: '⏻' };
+const MODE_ICONS: Record<string, string> = { heat: mdiFire, cool: mdiSnowflake, off: mdiPower };
+const icon = (d: string) => svg`<svg viewBox="0 0 24 24" class="ic"><path d=${d} /></svg>`;
 
 export class CyberdeckThermostat extends LitElement {
   static properties = { hass: { attribute: false }, _config: { state: true } };
@@ -107,9 +109,9 @@ export class CyberdeckThermostat extends LitElement {
       </div>
       ${c.show_modes !== false || boost ? html`<div class="btns">
         ${c.show_modes !== false ? modes.map((m) => html`<button class="nb" data-action=${m} ?active=${st!.state === m}
-            title=${t(this.hass, 'action.' + m)} @click=${() => this._call('set_hvac_mode', { hvac_mode: m })}>${MODE_ICONS[m]}</button>`) : nothing}
+            title=${t(this.hass, 'action.' + m)} @click=${() => this._call('set_hvac_mode', { hvac_mode: m })}>${icon(MODE_ICONS[m])}</button>`) : nothing}
         ${boost ? html`<button class="nb boost" data-action="boost" ?active=${inBoost} title=${t(this.hass, 'action.boost')}
-            @click=${() => this._call('set_preset_mode', { preset_mode: inBoost ? (presets.includes(c.boost_return_preset!) ? c.boost_return_preset : presets.find((p) => p !== 'boost')) : 'boost' })}>🚀</button>` : nothing}
+            @click=${() => this._call('set_preset_mode', { preset_mode: inBoost ? (presets.includes(c.boost_return_preset!) ? c.boost_return_preset : presets.find((p) => p !== 'boost')) : 'boost' })}>${icon(mdiRocketLaunch)}</button>` : nothing}
       </div>` : nothing}
     </ha-card>`;
   }
@@ -125,6 +127,8 @@ export class CyberdeckThermostat extends LitElement {
     .label { font-size: 12px; letter-spacing: 2px; margin-top: -6px; font-weight: 500; }
     .btns { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
     .boost[active] { background: rgba(255,0,170,.25); border-color: #ff00aa; }
+    .ic { width: 18px; height: 18px; fill: currentColor; display: block; margin: auto; }
+    .boost .ic { fill: #ff6ad5; }
     .unavail { padding: 24px 0; text-align: center; }
   `];
 }

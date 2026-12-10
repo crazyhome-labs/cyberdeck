@@ -61,6 +61,14 @@ describe('cyberdeck-thermostat', () => {
     (sr(el).querySelector('[data-action="boost"]') as HTMLElement).click();
     expect(h.calls.at(-1)).toEqual(['climate', 'set_preset_mode', { entity_id: 'climate.living_room', preset_mode: 'none' }]);
   });
+  it('mode and boost buttons use drawn icons, not font glyphs', async () => {
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving()]));
+    for (const a of ['heat', 'cool', 'off', 'boost']) {
+      const b = sr(el).querySelector(`[data-action="${a}"]`)!;
+      expect(b.querySelector('svg path')).not.toBeNull();
+      expect(b.textContent!.trim()).toBe('');
+    }
+  });
   it('heat button calls set_hvac_mode', async () => {
     const h = mockHass([climateLiving({}, 'off')]);
     const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, h);
