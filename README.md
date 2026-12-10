@@ -6,7 +6,7 @@
 
 <a href="https://buymeacoffee.com/crazyhomelabs"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="50"></a>
 
-![Cyberdeck free cards](docs/screenshot.png)
+![Cyberdeck in motion](docs/demo.gif)
 
 ## One-click dashboard
 
@@ -75,12 +75,12 @@ solar_power: sensor.solar_power
 grid_power: sensor.grid_power        # import positive, export negative
 home_power: sensor.home_power        # optional, computed if missing
 grid_export_negative: true           # set false if your meter reports export as positive
-animate: false                       # animated flows (off by default to save tablet CPU)
+animate: true                        # moving dots, faster when power is higher (set false to freeze)
 ```
 
 ## Performance
 
-Each card redraws only when one of its own entities changes, uses plain SVG, and has no animation unless you turn it on.
+Each card redraws only when one of its own entities changes and uses plain SVG. Motion is GPU-friendly (opacity, transforms, dash offsets) and turns off by itself when your device asks for reduced motion.
 
 ## Cyberdeck Pro (coming soon)
 
