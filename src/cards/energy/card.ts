@@ -18,7 +18,7 @@ export function computeFlows(solarW: number | null, gridRaw: number | null, home
   const grid = gridRaw === null ? null : exportNegative ? gridRaw : -gridRaw;
   const solar = solarW ?? 0;
   const home = homeW ?? Math.max(0, solar + (grid ?? 0));
-  const self = home > 0 ? Math.max(0, Math.min(100, ((home - Math.max(grid ?? 0, 0)) / home) * 100)) : 0;
+  const self = grid === null ? null : home > 0 ? Math.max(0, Math.min(100, ((home - Math.max(grid ?? 0, 0)) / home) * 100)) : 0;
   const dir = grid === null || Math.abs(grid) < 1 ? 'none' : grid > 0 ? 'import' : 'export';
   return { grid, solar, home, self, dir };
 }
@@ -85,9 +85,9 @@ export class CyberdeckEnergy extends LitElement {
           d=${f.dir === 'export' ? 'M 306 190 L 94 190' : 'M 94 190 L 306 190'} stroke=${gridColor} />
         ${c.solar_power ? this._node('solar', 200, 50, t(this.hass, 'energy.solar'), solarW === null ? '—' : formatPower(solarW), C.solar, c.solar_power) : nothing}
         ${this._node('grid', 60, 190, t(this.hass, 'energy.grid'), f.grid === null ? '—' : formatPower(f.grid), gridColor, c.grid_power)}
-        ${this._node('home', 340, 190, t(this.hass, 'energy.home'), formatPower(f.home), C.home, c.home_power, f.self)}
+        ${this._node('home', 340, 190, t(this.hass, 'energy.home'), formatPower(f.home), C.home, c.home_power, f.self ?? undefined)}
       </svg>
-      <div class="self">${Math.round(f.self)}% ${t(this.hass, 'energy.self')}</div>
+      <div class="self">${f.self === null ? '—' : `${Math.round(f.self)}%`} ${t(this.hass, 'energy.self')}</div>
     </ha-card>`;
   }
 

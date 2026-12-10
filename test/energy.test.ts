@@ -56,6 +56,13 @@ describe('cyberdeck-energy', () => {
     const el2 = await mount('cyberdeck-energy', { ...CONF, home_power: 'sensor.home_power' }, mockHass(energy('0', '2', '500')));
     expect(txt(el2, '.self')).toContain('0%');
   });
+  it('grid unavailable hides self-sufficiency instead of claiming 100%', async () => {
+    const h = mockHass([...energy('0', '0', '500'), e('sensor.grid_power', 'unavailable', { unit_of_measurement: 'kW' })]);
+    const el = await mount('cyberdeck-energy', { ...CONF, home_power: 'sensor.home_power' }, h);
+    expect(txt(el, '.self')).toContain('—');
+    expect(txt(el, '.self')).not.toContain('100%');
+    expect(sr(el).querySelector('.node.home .ring')).toBeNull();
+  });
   it('pro keys render a Pro chip and no battery node', async () => {
     const el = await mount('cyberdeck-energy', { ...CONF, battery_power: 'sensor.bat' }, mockHass(energy()));
     expect(sr(el).querySelector('.pro-chip')).not.toBeNull();
