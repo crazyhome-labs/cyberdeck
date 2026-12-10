@@ -1,8 +1,10 @@
 # Cyberdeck
 
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/crazyhomelabs) [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5)](https://hacs.xyz/)
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5)](https://hacs.xyz/)
 
 **Neon HUD cards for Home Assistant** — a dark, glowing control-room look for your thermostats, covers and energy flows. Built for wall tablets: light, fast, and touch-friendly.
+
+<a href="https://buymeacoffee.com/crazyhomelabs"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="50"></a>
 
 ![Cyberdeck free cards](docs/screenshot.png)
 
@@ -86,6 +88,8 @@ House façade with live windows, robot and camera rooms, whole-house climate, ba
 
 ## Support
 
-If Cyberdeck makes your wall tablet look great, you can support the work: ☕ [Buy Me a Coffee](https://buymeacoffee.com/crazyhomelabs).
+If Cyberdeck makes your wall tablet look great, you can support the work ☕
+
+<a href="https://buymeacoffee.com/crazyhomelabs"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="50"></a>
 
 MIT © crazyhome-labs
