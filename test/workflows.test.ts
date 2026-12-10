@@ -6,10 +6,15 @@ describe('ci workflows', () => {
     const v = readFileSync('.github/workflows/validate.yml', 'utf8');
     expect(v).not.toContain('hacs/action');
   });
+  it('release workflow attaches the bundle when a release is published', () => {
+    const r = readFileSync('.github/workflows/release.yml', 'utf8');
+    expect(r).toMatch(/release:\s*\n\s*types:\s*\[published\]/);
+    expect(r).toContain('dist/cyberdeck.js');
+  });
   it('HACS check runs only once a release (with its asset) exists', () => {
     expect(existsSync('.github/workflows/hacs.yml')).toBe(true);
     const h = readFileSync('.github/workflows/hacs.yml', 'utf8');
-    expect(h).toMatch(/release:\s*\n\s*types:\s*\[published\]/);
+    expect(h).toMatch(/workflow_run:\s*\n\s*workflows:\s*\[Release\]/);
     expect(h).toContain('workflow_dispatch');
     expect(h).toContain('category: plugin');
   });

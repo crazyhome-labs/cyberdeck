@@ -1,7 +1,8 @@
 name: Release
+# Publish a release on GitHub (tag vX.Y) and this workflow builds, tests and attaches cyberdeck.js.
 on:
-  push:
-    tags: ['v*']
+  release:
+    types: [published]
 permissions:
   contents: write
 jobs:
@@ -16,5 +17,5 @@ jobs:
       - run: npm test
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.event.release.tag_name }}
           files: dist/cyberdeck.js
-          generate_release_notes: true

@@ -1,8 +1,9 @@
 name: HACS validation
-# Runs once a release exists, because HACS looks for cyberdeck.js in the release assets.
+# Runs after the Release workflow has attached cyberdeck.js, because HACS looks for it in the release assets.
 on:
-  release:
-    types: [published]
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
   workflow_dispatch:
 jobs:
   hacs:
