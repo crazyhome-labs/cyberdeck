@@ -4,6 +4,25 @@
 
 ![Cyberdeck free cards](docs/screenshot.png)
 
+## One-click dashboard
+
+Add the **Cyberdeck Setup** card anywhere (card picker → *Cyberdeck Setup*) and press **Create my Cyberdeck dashboard**. A new dashboard called *Cyberdeck* appears in the sidebar, built from your own rooms and devices:
+
+- one thermostat per climate entity (a virtual thermostat that drives a real unit replaces it),
+- one covers card for shutters and blinds, another one for gates and garage doors,
+- an energy card if a grid power sensor is found (solar and home power from the same meter when available).
+
+Your existing dashboards are never modified. The Cyberdeck dashboard follows your home automatically: add a device and it shows up. Prefer YAML? Create an empty dashboard and set its raw configuration to:
+
+```yaml
+strategy:
+  type: custom:cyberdeck
+  exclude_entities:        # optional
+    - climate.car
+```
+
+Want to customise it by hand? Use *Edit dashboard → Take control* to turn it into a normal dashboard.
+
 ## Free cards
 
 | Card | What it shows |
@@ -11,6 +30,7 @@
 | `custom:cyberdeck-thermostat` | Arc gauge, live state (HEATING / COOLING / preset), heat / cool / off buttons, one-tap boost |
 | `custom:cyberdeck-covers` | One neon tube per cover with position, status and ▲ ■ ▼, plus open-all / close-all |
 | `custom:cyberdeck-energy` | Solar / grid / home flows with self-sufficiency ring |
+| `custom:cyberdeck-setup` | One button that creates the Cyberdeck dashboard |
 
 All three have a visual editor and speak English and French.
 
