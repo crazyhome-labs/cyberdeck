@@ -1,5 +1,7 @@
 # Cyberdeck
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/crazyhomelabs) [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5)](https://hacs.xyz/)
+
 **Neon HUD cards for Home Assistant** — a dark, glowing control-room look for your thermostats, covers and energy flows. Built for wall tablets: light, fast, and touch-friendly.
 
 ![Cyberdeck free cards](docs/screenshot.png)
