@@ -62,6 +62,6 @@ House façade with live windows, robot and camera rooms, whole-house climate, ba
 
 ## Support
 
-If Cyberdeck makes your wall tablet look great, you can support the work: ☕ Buy Me a Coffee (link coming soon).
+If Cyberdeck makes your wall tablet look great, you can support the work: ☕ [Buy Me a Coffee](https://buymeacoffee.com/crazyhomelabs).
 
 MIT © crazyhome-labs
