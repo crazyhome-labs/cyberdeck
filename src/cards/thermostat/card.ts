@@ -61,8 +61,10 @@ export class CyberdeckThermostat extends LitElement {
     const action = st.attributes.hvac_action;
     if (typeof action === 'string' && action !== '') {
       // The integration knows best: trust hvac_action when it reports one.
-      if (action === 'heating') return t(this.hass, 'state.heating') + tgt;
-      if (action === 'cooling') return t(this.hass, 'state.cooling') + tgt;
+      // ...unless it contradicts the room by 1° or more (some units report "heating" whenever mode is heat).
+      const plausible = (sign: number) => current === null || target === null || sign * (target - current) > -1;
+      if (action === 'heating' && plausible(1)) return t(this.hass, 'state.heating') + tgt;
+      if (action === 'cooling' && plausible(-1)) return t(this.hass, 'state.cooling') + tgt;
     } else {
       // Fallback guess for integrations without hvac_action.
       if (mode === 'heat' && current !== null && target !== null && current < target) return t(this.hass, 'state.heating') + tgt;

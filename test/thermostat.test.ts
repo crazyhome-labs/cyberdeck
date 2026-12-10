@@ -32,6 +32,14 @@ describe('cyberdeck-thermostat', () => {
     const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving({ hvac_action: 'heating', current_temperature: 22.1 })]));
     expect(label(el)).toBe('HEATING 22°');
   });
+  it('implausible hvac_action heating (1° or more above target) shows the preset', async () => {
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving({ hvac_action: 'heating', current_temperature: 21.6, temperature: 18.5, preset_mode: 'eco' })]));
+    expect(label(el)).toBe('ECO 18.5°');
+  });
+  it('implausible hvac_action cooling (1° or more below target) shows the preset', async () => {
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving({ hvac_action: 'cooling', current_temperature: 22, temperature: 24, preset_mode: 'comfort' }, 'cool')]));
+    expect(label(el)).toBe('COMFORT 24°');
+  });
   it('hvac_action cooling shown', async () => {
     const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving({ hvac_action: 'cooling', current_temperature: 23.9, temperature: 24, preset_mode: undefined }, 'cool')]));
     expect(label(el)).toBe('COOLING 24°');
