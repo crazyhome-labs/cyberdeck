@@ -106,7 +106,8 @@ function dropCommonFirstWord<T extends { name: string }>(items: T[]): T[] {
   for (const i of items) if (/\s/.test(i.name.trim())) counts.set(first(i.name), (counts.get(first(i.name)) ?? 0) + 1);
   const [word, n] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
   if (n < 2 || n * 2 < items.length) return items;
-  return items.map((i) => (/\s/.test(i.name.trim()) && first(i.name) === word ? { ...i, name: i.name.trim().split(/\s+/).slice(1).join(' ') } : i));
+  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  return items.map((i) => (/\s/.test(i.name.trim()) && first(i.name) === word ? { ...i, name: cap(i.name.trim().split(/\s+/).slice(1).join(' ')) } : i));
 }
 
 export function buildDashboard(input: GenInput): LovelaceConfig {
@@ -134,9 +135,17 @@ export function buildDashboard(input: GenInput): LovelaceConfig {
   if (covers.length) {
     const gates = covers.filter((c) => GATE_CLASSES.includes(c.st.attributes.device_class));
     const shutters = covers.filter((c) => !gates.includes(c));
+    // Covers named by area are clean; those sharing a room fall back to their own names, which
+    // usually repeat a word ("Volet …") — drop it within that group, then across the whole card.
+    const namesFor = (list: Candidate[]) => {
+      const items = list.map((c) => ({ entity: c.id, name: label(list, c), own: !uniqueIn(list, c) }));
+      const own = dropCommonFirstWord(items.filter((i) => i.own));
+      const merged = items.map((i) => own.find((o) => o.entity === i.entity) ?? i);
+      return dropCommonFirstWord(merged).map(({ entity, name }) => ({ entity, name }));
+    };
     const cardFor = (title: string, list: Candidate[]): CardConfig => ({
       type: 'custom:cyberdeck-covers', title, grid_options: { columns: 12 },
-      entities: dropCommonFirstWord(list.map((c) => ({ entity: c.id, name: label(list, c) }))),
+      entities: namesFor(list),
     });
     const cards = [
       ...(shutters.length ? [cardFor(L('covers'), shutters)] : []),

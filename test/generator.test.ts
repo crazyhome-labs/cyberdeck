@@ -36,6 +36,17 @@ describe('buildDashboard', () => {
     const th = ofType(buildDashboard(h), 'thermostat');
     expect(th.find((c) => c.entity === 'climate.living_virtual')!.name).toBe('Lounge AC');
   });
+  it('covers sharing a room drop their shared leading word', () => {
+    const h = home();
+    for (const [id, n] of [['cover.dining', 'Shutter dining'], ['cover.lounge', 'Shutter lounge']]) {
+      h.states[id] = e(id, 'closed', { current_position: 0, supported_features: 15, friendly_name: n });
+      h.entities.push({ entity_id: id, device_id: null, area_id: 'kitchen', hidden_by: null, disabled_by: null, entity_category: null });
+    }
+    const names = ofType(buildDashboard(h), 'covers')[0].entities.map((x: any) => x.name);
+    expect(names).toContain('Dining');
+    expect(names).toContain('Lounge');
+    expect(names).toContain('Bedroom');
+  });
   it('one cover per device and no groups, hidden, disabled or unknown covers', () => {
     const ids = coverIds(buildDashboard(home()));
     expect(ids.sort()).toEqual(['cover.bedroom', 'cover.gate', 'cover.kitchen', 'cover.living']);
@@ -190,7 +201,7 @@ describe('buildDashboard — layout and names', () => {
     for (const id of ['cover.living', 'cover.bedroom', 'cover.kitchen']) h.states[id].attributes.friendly_name = 'Volet ' + id.split('.')[1];
     const names = ofType(buildDashboard(h), 'covers')[0].entities.map((x: any) => x.name);
     expect(names).toContain('Salon');
-    expect(names).toContain('salle à manger');
+    expect(names).toContain('Salle à manger');
     expect(names.some((n: string) => /^Volet /.test(n))).toBe(false);
   });
   it('many thermostats: compact cards, 3 per row, in a normal-width section', () => {
