@@ -185,11 +185,11 @@ describe('buildDashboard — layout and names', () => {
     expect(names).toContain('salle à manger');
     expect(names.some((n: string) => /^Volet /.test(n))).toBe(false);
   });
-  it('many thermostats: compact cards, 3 per row, in a double-width section', () => {
+  it('many thermostats: compact cards, 3 per row, in a normal-width section', () => {
     const h = home();
     for (let i = 0; i < 6; i++) { const id = `climate.z${i}`; h.states[id] = e(id, 'heat', { preset_modes: [] }); h.entities.push(reg(id, null, null)); }
     const sec = buildDashboard(h).views[0].sections!.find((s) => s.cards.some((c) => c.type === 'custom:cyberdeck-thermostat'))!;
-    expect(sec.column_span).toBe(2);
+    expect(sec.column_span).toBeUndefined();
     const th = sec.cards.filter((c) => c.type === 'custom:cyberdeck-thermostat');
     expect(th.every((c) => c.compact === true && c.grid_options.columns === 4)).toBe(true);
   });

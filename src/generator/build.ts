@@ -115,9 +115,9 @@ export function buildDashboard(input: GenInput): LovelaceConfig {
   const uniqueIn = (list: Candidate[], c: Candidate) => !!c.area && list.filter((o) => o.area === c.area).length === 1;
   const label = (list: Candidate[], c: Candidate) => (uniqueIn(list, c) ? name(c) : c.st.attributes.friendly_name ?? c.id);
   if (climates.length) {
-    // Many thermostats: compact cards, 3 per row, on a double-width section so they fit a tablet.
+    // Many thermostats: compact cards, 3 per row, so they fit a tablet next to the other sections.
     const many = climates.length > 4;
-    sections.push({ type: 'grid', ...(many ? { column_span: 2 } : {}), cards: [
+    sections.push({ type: 'grid', cards: [
       { type: 'heading', heading: L('climate') },
       ...climates.map((c) => ({
         type: 'custom:cyberdeck-thermostat', entity: c.id, name: label(climates, c),
