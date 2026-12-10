@@ -109,7 +109,7 @@ export class CyberdeckThermostat extends LitElement {
         ${c.show_modes !== false ? modes.map((m) => html`<button class="nb" data-action=${m} ?active=${st!.state === m}
             title=${t(this.hass, 'action.' + m)} @click=${() => this._call('set_hvac_mode', { hvac_mode: m })}>${MODE_ICONS[m]}</button>`) : nothing}
         ${boost ? html`<button class="nb boost" data-action="boost" ?active=${inBoost} title=${t(this.hass, 'action.boost')}
-            @click=${() => this._call('set_preset_mode', { preset_mode: inBoost ? c.boost_return_preset : 'boost' })}>🚀</button>` : nothing}
+            @click=${() => this._call('set_preset_mode', { preset_mode: inBoost ? (presets.includes(c.boost_return_preset!) ? c.boost_return_preset : presets.find((p) => p !== 'boost')) : 'boost' })}>🚀</button>` : nothing}
       </div>` : nothing}
     </ha-card>`;
   }

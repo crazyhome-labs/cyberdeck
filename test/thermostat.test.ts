@@ -55,6 +55,12 @@ describe('cyberdeck-thermostat', () => {
     (sr(el).querySelector('[data-action="boost"]') as HTMLElement).click();
     expect(h.calls.at(-1)).toEqual(['climate', 'set_preset_mode', { entity_id: 'climate.living_room', preset_mode: 'comfort' }]);
   });
+  it('boost returns to first non-boost preset when the configured one does not exist', async () => {
+    const h = mockHass([climateLiving({ preset_modes: ['none', 'eco', 'boost'], preset_mode: 'boost' })]);
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, h);
+    (sr(el).querySelector('[data-action="boost"]') as HTMLElement).click();
+    expect(h.calls.at(-1)).toEqual(['climate', 'set_preset_mode', { entity_id: 'climate.living_room', preset_mode: 'none' }]);
+  });
   it('heat button calls set_hvac_mode', async () => {
     const h = mockHass([climateLiving({}, 'off')]);
     const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, h);
