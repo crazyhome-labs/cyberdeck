@@ -4,6 +4,8 @@ import type { CardConfig, EntityEntry, GenInput, LovelaceConfig } from './types'
 
 const RX = {
   grid: /grid|réseau|reseau|\bnet\b|_net_|import|linky/i,
+  gridExplicit: /grid|réseau|reseau/i,
+  export: /export|inject|feed.?in|return|surplus/i,
   solar: /solar|\bpv\b|_pv_|solaire|production/i,
   home: /home|house|maison|consum|consomm/i,
 };
@@ -26,18 +28,23 @@ function candidates(input: GenInput, domain: string): Candidate[] {
   return out.sort((a, b) => a.id.localeCompare(b.id));
 }
 
-/** Keep one entity per device, chosen by `better` (true when a should replace b). */
-function onePer<T extends Candidate>(list: T[], key: (c: T) => string | null, better: (a: T, b: T) => boolean): T[] {
-  const kept = new Map<string, T>();
-  const free: T[] = [];
+const objectId = (c: Candidate) => c.id.split('.')[1] ?? c.id;
+/** Two entities of one device are variants of the same thing (e.g. `living` and `living_slow`). */
+const variants = (a: Candidate, b: Candidate) => {
+  const oa = objectId(a), ob = objectId(b);
+  return oa.startsWith(ob) || ob.startsWith(oa);
+};
+/** On each device keep one entity per group of variants; unrelated entities of a device all stay. */
+function dedupeVariants<T extends Candidate>(list: T[], better: (a: T, b: T) => boolean): T[] {
+  const out: T[] = [];
   for (const c of list) {
-    const k = key(c);
-    if (k === null) { free.push(c); continue; }
-    const cur = kept.get(k);
-    if (!cur || better(c, cur)) kept.set(k, c);
+    const i = out.findIndex((o) => c.device && o.device === c.device && variants(o, c));
+    if (i < 0) out.push(c);
+    else if (better(c, out[i])) out[i] = c;
   }
-  return [...kept.values(), ...free].sort((a, b) => a.id.localeCompare(b.id));
+  return out.sort((a, b) => a.id.localeCompare(b.id));
 }
+
 const shorter = (a: Candidate, b: Candidate) => a.id.length < b.id.length;
 const presets = (c: Candidate) => (Array.isArray(c.st.attributes.preset_modes) ? c.st.attributes.preset_modes.length : 0);
 const morePresets = (a: Candidate, b: Candidate) => presets(a) > presets(b) || (presets(a) === presets(b) && shorter(a, b));
@@ -45,13 +52,13 @@ const morePresets = (a: Candidate, b: Candidate) => presets(a) > presets(b) || (
 /** Climates, one per device; a climate that references another one in its attributes (a virtual
  * thermostat driving a real unit) replaces it and inherits its area. */
 export function pickClimates(input: GenInput): Candidate[] {
-  const list = onePer(candidates(input, 'climate'), (c) => c.device, morePresets);
-  const ids = new Set(list.map((c) => c.id));
+  const list = dedupeVariants(candidates(input, 'climate'), morePresets);
   const wrapped = new Map<string, Candidate>();
   for (const c of list) {
+    if (wrapped.has(c.id)) continue; // a wrapped climate cannot wrap back (A↔B keeps one)
     const json = JSON.stringify(c.st.attributes);
     for (const other of list) {
-      if (other !== c && ids.has(other.id) && json.includes(`"${other.id}"`)) wrapped.set(other.id, c);
+      if (other !== c && json.includes(`"${other.id}"`)) wrapped.set(other.id, c);
     }
   }
   return list
@@ -65,18 +72,23 @@ export function pickClimates(input: GenInput): Candidate[] {
 
 const GATE_CLASSES = ['gate', 'garage', 'door'];
 export function pickCovers(input: GenInput): Candidate[] {
-  return onePer(candidates(input, 'cover').filter((c) => c.st.state !== 'unknown'), (c) => c.device, shorter);
+  // Template/group covers without a device that are 'unknown' are skipped; real covers without
+  // position feedback (e.g. RTS) are 'unknown' all the time and are kept.
+  return dedupeVariants(candidates(input, 'cover').filter((c) => c.device || c.st.state !== 'unknown'), shorter);
 }
 
 export function pickEnergy(input: GenInput): { grid?: string; solar?: string; home?: string } {
   const power = candidates(input, 'sensor').filter((c) => c.st.attributes.device_class === 'power' || ['W', 'kW'].includes(c.st.attributes.unit_of_measurement));
   const label = (c: Candidate) => `${c.id} ${c.st.attributes.friendly_name ?? ''}`;
-  const grid = power.find((c) => RX.grid.test(label(c)) && !RX.solar.test(label(c)));
+  const grid = power.find((c) => RX.grid.test(label(c)) && !RX.export.test(label(c))
+    && (RX.gridExplicit.test(label(c)) || !RX.solar.test(label(c))));
   if (!grid) return {};
   // Prefer sensors of the same meter (device) as the grid sensor, then any other.
   const byMeter = (rx: RegExp, skip: Candidate[]) => {
-    const ok = power.filter((c) => !skip.includes(c) && rx.test(label(c)));
-    return ok.find((c) => grid.device && c.device === grid.device) ?? ok.find((c) => !c.area) ?? ok[0];
+    const ok = power.filter((c) => !skip.includes(c) && rx.test(label(c)) && !RX.export.test(label(c)));
+    // Same meter first, then whole-home sensors (no room). Never a room appliance: the energy card
+    // computes home power itself when home_power is missing.
+    return ok.find((c) => grid.device && c.device === grid.device) ?? ok.find((c) => !c.area);
   };
   const solar = byMeter(RX.solar, [grid]);
   const home = byMeter(RX.home, [grid, ...(solar ? [solar] : [])]);
@@ -121,6 +133,8 @@ export function buildDashboard(input: GenInput): LovelaceConfig {
     if (en.home) card.home_power = en.home;
     sections.push({ type: 'grid', cards: [{ type: 'heading', heading: L('energy') }, card] });
   }
+
+  if (!sections.length) sections.push({ type: 'grid', cards: [{ type: 'markdown', content: L('empty') }] });
 
   return { title: L('title'), views: [{ title: L('home'), path: 'home', icon: 'mdi:rocket-launch', type: 'sections', max_columns: 4, sections }] };
 }

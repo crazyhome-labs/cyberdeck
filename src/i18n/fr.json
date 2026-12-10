@@ -37,7 +37,8 @@
   "energy": "Énergie",
   "other": "Autres",
   "home": "Maison",
-  "gates": "Portails & garage"
+  "gates": "Portails & garage",
+  "empty": "Aucun thermostat, volet ou capteur de puissance réseau trouvé pour l'instant. Ajoutez des appareils à Home Assistant (ou rangez-les dans des pièces) puis rechargez cette page."
  },
  "setup": {
   "text": "Crée en un clic un tableau de bord néon complet à partir de tes pièces et appareils. Tes tableaux existants ne sont jamais modifiés.",

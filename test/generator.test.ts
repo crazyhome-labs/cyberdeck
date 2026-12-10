@@ -104,3 +104,67 @@ describe('buildDashboard', () => {
     expect(cv[0].title).toBe('Volets');
   });
 });
+
+describe('buildDashboard — real-world setups', () => {
+  const reg = (entity_id: string, device_id: string | null, area_id: string | null = null) =>
+    ({ entity_id, device_id, area_id, hidden_by: null, disabled_by: null, entity_category: null });
+
+  it('covers without position feedback (state unknown) on a device are kept', () => {
+    const h = home();
+    h.states['cover.rts_blind'] = e('cover.rts_blind', 'unknown', { supported_features: 11, friendly_name: 'RTS blind' });
+    h.devices.push({ id: 'd_rts', area_id: 'bedroom' });
+    h.entities.push(reg('cover.rts_blind', 'd_rts'));
+    expect(coverIds(buildDashboard(h))).toContain('cover.rts_blind');
+  });
+  it('two unrelated covers on one multi-channel device are both kept', () => {
+    const h = home();
+    h.states['cover.left_shutter'] = e('cover.left_shutter', 'open', { current_position: 100, friendly_name: 'Left' });
+    h.states['cover.right_shutter'] = e('cover.right_shutter', 'open', { current_position: 100, friendly_name: 'Right' });
+    h.devices.push({ id: 'd_dual', area_id: 'kitchen' });
+    h.entities.push(reg('cover.left_shutter', 'd_dual'), reg('cover.right_shutter', 'd_dual'));
+    const ids = coverIds(buildDashboard(h));
+    expect(ids).toContain('cover.left_shutter');
+    expect(ids).toContain('cover.right_shutter');
+  });
+  it('two heating zones on one device are both kept', () => {
+    const h = home();
+    h.states['climate.zone_1'] = e('climate.zone_1', 'heat', { preset_modes: [] });
+    h.states['climate.zone_2'] = e('climate.zone_2', 'heat', { preset_modes: [] });
+    h.devices.push({ id: 'd_heatpump', area_id: null });
+    h.entities.push(reg('climate.zone_1', 'd_heatpump'), reg('climate.zone_2', 'd_heatpump'));
+    const th = ofType(buildDashboard(h), 'thermostat').map((c) => c.entity);
+    expect(th).toContain('climate.zone_1');
+    expect(th).toContain('climate.zone_2');
+  });
+  it('a grid export sensor is never chosen as grid', () => {
+    const h = home();
+    delete h.states['sensor.grid_power'];
+    h.entities = h.entities.filter((x) => x.entity_id !== 'sensor.grid_power');
+    h.states['sensor.grid_export_power'] = e('sensor.grid_export_power', '500', { unit_of_measurement: 'W', device_class: 'power' });
+    h.states['sensor.grid_import_power'] = e('sensor.grid_import_power', '0', { unit_of_measurement: 'W', device_class: 'power' });
+    h.entities.push(reg('sensor.grid_export_power', 'd_meter'), reg('sensor.grid_import_power', 'd_meter'));
+    expect(ofType(buildDashboard(h), 'energy')[0].grid_power).toBe('sensor.grid_import_power');
+  });
+  it('grid sensor without device never borrows a room appliance as home power', () => {
+    const h = home();
+    h.entities = h.entities.map((x) => (x.device_id === 'd_meter' ? { ...x, device_id: null, area_id: 'kitchen' } : x));
+    delete h.states['sensor.house_consumption'];
+    h.entities = h.entities.filter((x) => x.entity_id !== 'sensor.house_consumption');
+    const en = ofType(buildDashboard(h), 'energy')[0];
+    expect(en.grid_power).toBe('sensor.grid_power');
+    expect(en.home_power).toBeUndefined();
+  });
+  it('an explicit grid sensor of a solar brand is still recognised as grid', () => {
+    const h = home();
+    delete h.states['sensor.grid_power'];
+    h.entities = h.entities.filter((x) => x.entity_id !== 'sensor.grid_power');
+    h.states['sensor.solaredge_grid_power'] = e('sensor.solaredge_grid_power', '300', { unit_of_measurement: 'W', device_class: 'power' });
+    h.entities.push(reg('sensor.solaredge_grid_power', 'd_meter'));
+    expect(ofType(buildDashboard(h), 'energy')[0].grid_power).toBe('sensor.solaredge_grid_power');
+  });
+  it('a home with nothing recognisable gets an explanation, not a blank page', () => {
+    const cfg = buildDashboard({ areas: [], devices: [], entities: [], states: {}, language: 'en' });
+    const all = cfg.views[0].sections!.flatMap((s) => s.cards);
+    expect(all.some((c) => c.type === 'markdown' && /No climate, cover or grid power/.test(c.content))).toBe(true);
+  });
+});

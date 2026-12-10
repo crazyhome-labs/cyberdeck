@@ -37,7 +37,8 @@
   "energy": "Energy",
   "other": "Other",
   "home": "Home",
-  "gates": "Gates & garage"
+  "gates": "Gates & garage",
+  "empty": "No climate, cover or grid power entity was found yet. Add devices to Home Assistant (or assign them to areas) and reload this page."
  },
  "setup": {
   "text": "Build a complete neon dashboard from your rooms and devices in one click. Your existing dashboards are never touched.",
