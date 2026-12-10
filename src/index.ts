@@ -1,5 +1,7 @@
 import { CyberdeckThermostat } from './cards/thermostat/card';
 import { CyberdeckThermostatEditor } from './cards/thermostat/editor';
+import { CyberdeckCovers } from './cards/covers/card';
+import { CyberdeckCoversEditor } from './cards/covers/editor';
 
 declare global { interface Window { customCards?: Array<Record<string, unknown>> } }
 
@@ -13,3 +15,6 @@ window.customCards = window.customCards || [];
 define('cyberdeck-thermostat', CyberdeckThermostat);
 define('cyberdeck-thermostat-editor', CyberdeckThermostatEditor);
 card('cyberdeck-thermostat', 'Cyberdeck Thermostat', 'Neon HUD thermostat with gauge, modes and boost');
+define('cyberdeck-covers', CyberdeckCovers);
+define('cyberdeck-covers-editor', CyberdeckCoversEditor);
+card('cyberdeck-covers', 'Cyberdeck Covers', 'Neon tubes for your covers with group controls');
