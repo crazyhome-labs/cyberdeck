@@ -2,6 +2,8 @@ import { css } from 'lit';
 export const cardShell = css`
   :host { display: block; }
   ha-card, .card {
+    display: block; height: 100%;
+    --ha-card-background: transparent; --ha-card-border-width: 0; --ha-card-box-shadow: none;
     background: linear-gradient(160deg, #0b1e2a, #060a10);
     border: 1px solid rgba(0, 229, 255, 0.25);
     border-radius: 16px; padding: 12px; color: #d8f6ff;

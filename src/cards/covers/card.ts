@@ -119,7 +119,7 @@ export class CyberdeckCovers extends LitElement {
     .count.on { color: #ff9f1c; font-size: 18px; font-weight: 500; }
     .group { display: flex; gap: 6px; margin: 8px 0; }
     .group .nb { flex: 1; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 8px; }
     .tube { display: flex; flex-direction: column; align-items: center; background: rgba(0,229,255,.04);
       border: 1px solid rgba(0,229,255,.12); border-radius: 12px; padding: 6px 4px; }
     .tube.unavailable { opacity: .45; }
@@ -128,7 +128,7 @@ export class CyberdeckCovers extends LitElement {
     .shell { fill: rgba(255,255,255,.04); stroke: rgba(0,229,255,.35); stroke-width: 1.5; }
     .pct { font-size: 15px; font-weight: 500; }
     .st { font-size: 9px; letter-spacing: 1.5px; color: #7fa9b8; margin-bottom: 4px; }
-    .row { display: flex; gap: 3px; }
-    .row .nb { min-width: 24px; padding: 4px 5px; }
+    .row { display: flex; gap: 2px; }
+    .row .nb { min-width: 20px; min-height: 26px; padding: 3px 4px; font-size: 11px; }
   `];
 }
