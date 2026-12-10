@@ -1,0 +1,13 @@
+name: HACS validation
+# Runs once a release exists, because HACS looks for cyberdeck.js in the release assets.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+jobs:
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: plugin
