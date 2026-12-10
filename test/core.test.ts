@@ -21,9 +21,9 @@ describe('covers', () => {
   it('position falls back to open=100', () => expect(coverPosition(ent('open'))).toBe(100));
   it('position falls back to closed=0', () => expect(coverPosition(ent('closed'))).toBe(0));
   it('uses current_position', () => expect(coverPosition(ent('open', { current_position: 45 }))).toBe(45));
-  it('moving is amber', () => expect(coverColor(50, 'opening')).toBe('#ffb300'));
-  it('open is orange', () => expect(coverColor(10, 'open')).toBe('#ff9f1c'));
-  it('closed is cyan', () => expect(coverColor(0, 'closed')).toBe('#00e5ff'));
+  it('moving is a light warm tone', () => expect(coverColor(50, 'opening')).toBe('#ffd27a'));
+  it('open is soft amber', () => expect(coverColor(10, 'open')).toBe('#f5b54a'));
+  it('closed is a quiet slate, not cyan', () => expect(coverColor(0, 'closed')).toBe('#5f7a96'));
 });
 
 describe('units', () => {

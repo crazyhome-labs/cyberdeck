@@ -68,11 +68,18 @@ describe('cyberdeck-energy', () => {
     expect(sr(el).querySelector('.pro-chip')).not.toBeNull();
     expect(sr(el).querySelector('.node.battery')).toBeNull();
   });
-  it('flows are static unless animate', async () => {
+  it('flows are animated by default, animate: false turns it off', async () => {
     const el = await mount('cyberdeck-energy', CONF, mockHass(energy()));
-    expect(sr(el).querySelector('svg.animate')).toBeNull();
-    const el2 = await mount('cyberdeck-energy', { ...CONF, animate: true }, mockHass(energy()));
-    expect(sr(el2).querySelector('svg.animate')).not.toBeNull();
+    expect(sr(el).querySelector('svg.animate')).not.toBeNull();
+    const el2 = await mount('cyberdeck-energy', { ...CONF, animate: false }, mockHass(energy()));
+    expect(sr(el2).querySelector('svg.animate')).toBeNull();
+  });
+  it('flow speed follows the power (faster when bigger)', async () => {
+    const el = await mount('cyberdeck-energy', CONF, mockHass(energy('3000', '2.5')));
+    const d = (sr(el).querySelector('.flow.grid') as SVGElement).style.getPropertyValue('--dur');
+    const el2 = await mount('cyberdeck-energy', CONF, mockHass(energy('3000', '0.2')));
+    const d2 = (sr(el2).querySelector('.flow.grid') as SVGElement).style.getPropertyValue('--dur');
+    expect(parseFloat(d)).toBeLessThan(parseFloat(d2));
   });
   it('shouldUpdate ignores unrelated entities', async () => {
     const h = mockHass(energy());

@@ -28,7 +28,9 @@ describe('cyberdeck-covers', () => {
   it('moving cover is amber and MOVING', async () => {
     const h = mockHass([...covers(), e('cover.kitchen', 'opening', { current_position: 50, supported_features: 15 })]);
     const el = await mount('cyberdeck-covers', { entities: IDS }, h);
-    expect(tube(el, 'cover.kitchen').querySelector('rect.fill')!.getAttribute('fill')).toBe('#ffb300');
+    expect(tube(el, 'cover.kitchen').querySelector('rect.fill')!.getAttribute('fill')).toBe('#ffd27a');
+    expect(tube(el, 'cover.kitchen').classList.contains('moving')).toBe(true);
+    expect(tube(el, 'cover.kitchen').querySelector('rect.shimmer')).not.toBeNull();
     expect(tube(el, 'cover.kitchen').textContent).toContain('MOVING');
   });
   it('cover without position shows 0% when closed', async () => {

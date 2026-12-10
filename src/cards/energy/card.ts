@@ -12,7 +12,7 @@ export interface EnergyConfig {
   battery_power?: string; battery_soc?: string; ev_power?: string; tariff_entity?: string;
 }
 const PRO_KEYS: Array<keyof EnergyConfig> = ['battery_power', 'battery_soc', 'ev_power', 'tariff_entity'];
-const C = { solar: '#ffd54a', grid: '#3fa9ff', export: '#3fbf6b', home: '#00e5ff' };
+const C = { solar: '#fbbf24', grid: '#60a5fa', export: '#6ee7a8', home: '#a5b4fc' };
 
 export function computeFlows(solarW: number | null, gridRaw: number | null, homeW: number | null, exportNegative: boolean) {
   const grid = gridRaw === null ? null : exportNegative ? gridRaw : -gridRaw;
@@ -22,6 +22,9 @@ export function computeFlows(solarW: number | null, gridRaw: number | null, home
   const dir = grid === null || Math.abs(grid) < 1 ? 'none' : grid > 0 ? 'import' : 'export';
   return { grid, solar, home, self, dir };
 }
+
+/** Animation period of a flow: more power, faster dots (0.6 s to 2.4 s). */
+const dur = (w: number) => Math.max(0.6, Math.min(2.4, 2.4 - Math.log10(Math.max(w, 1)) * 0.5)).toFixed(2);
 
 export class CyberdeckEnergy extends LitElement {
   static properties = { hass: { attribute: false }, _config: { state: true } };
@@ -36,7 +39,7 @@ export class CyberdeckEnergy extends LitElement {
 
   setConfig(config: EnergyConfig) {
     if (!config?.grid_power) throw new Error('cyberdeck-energy: "grid_power" is required');
-    this._config = { grid_export_negative: true, animate: false, ...config };
+    this._config = { grid_export_negative: true, animate: true, ...config };
   }
   getCardSize() { return 4; }
 
@@ -79,10 +82,10 @@ export class CyberdeckEnergy extends LitElement {
       <div class="head"><div class="name">${c.title ?? ''}</div>
         ${proAsked && !isPro() ? html`<span class="pro-chip" title="Battery / EV / tariff need Cyberdeck Pro">${t(this.hass, 'energy.pro')}</span>` : nothing}
       </div>
-      <svg viewBox="0 0 400 260" class=${c.animate ? 'animate' : ''}>
-        ${c.solar_power ? svg`<path class="flow solar ${solarOn ? 'on' : ''}" d="M 200 84 L 316 166" stroke=${C.solar} />` : nothing}
+      <svg viewBox="0 0 400 260" class=${c.animate !== false ? 'animate' : ''}>
+        ${c.solar_power ? svg`<path class="flow solar ${solarOn ? 'on' : ''}" d="M 200 84 L 316 166" stroke=${C.solar} style=${`--dur:${dur(f.solar)}s`} />` : nothing}
         <path class="flow grid ${f.dir !== 'none' ? 'on' : ''}" data-dir=${f.dir}
-          d=${f.dir === 'export' ? 'M 306 190 L 94 190' : 'M 94 190 L 306 190'} stroke=${gridColor} />
+          d=${f.dir === 'export' ? 'M 306 190 L 94 190' : 'M 94 190 L 306 190'} stroke=${gridColor} style=${`--dur:${dur(Math.abs(f.grid ?? 0))}s`} />
         ${c.solar_power ? this._node('solar', 200, 50, t(this.hass, 'energy.solar'), solarW === null ? '—' : formatPower(solarW), C.solar, c.solar_power) : nothing}
         ${this._node('grid', 60, 190, t(this.hass, 'energy.grid'), f.grid === null ? '—' : formatPower(f.grid), gridColor, c.grid_power)}
         ${this._node('home', 340, 190, t(this.hass, 'energy.home'), formatPower(f.home), C.home, c.home_power, f.self ?? undefined)}
@@ -94,16 +97,16 @@ export class CyberdeckEnergy extends LitElement {
   static styles = [cardShell, css`
     .head { display: flex; justify-content: space-between; align-items: center; min-height: 14px; }
     svg { width: 100%; display: block; }
-    .disc { fill: rgba(6,10,16,.9); stroke-width: 2; }
-    .ring { fill: none; stroke-width: 4; stroke-linecap: round; }
-    .lbl { fill: #8fd8e8; font-size: 11px; letter-spacing: 1px; }
-    .val { font-size: 15px; font-weight: 500; }
+    .disc { fill: rgba(12,17,28,.95); stroke-width: 1.5; }
+    .ring { fill: none; stroke-width: 3; stroke-linecap: round; transition: stroke-dasharray .8s; }
+    .lbl { fill: #8d9bb3; font-size: 10px; letter-spacing: 1.2px; }
+    .val { font-size: 15px; font-weight: 300; }
     .node { cursor: pointer; }
-    .flow { fill: none; stroke-width: 3; opacity: .15; }
-    .flow.on { opacity: .85; stroke-dasharray: 6 6; }
-    svg.animate .flow.on { animation: dash 1.2s linear infinite; }
-    @keyframes dash { to { stroke-dashoffset: -24; } }
-    .self { text-align: center; font-size: 12px; letter-spacing: 1px; color: #3fbf6b; margin-top: -4px; }
-    .pro-chip { font-size: 10px; padding: 2px 6px; border-radius: 6px; border: 1px solid #ff00aa; color: #ff7ad1; }
+    .flow { fill: none; stroke-width: 2; opacity: .12; stroke-linecap: round; }
+    .flow.on { opacity: .9; stroke-dasharray: 0.1 12; stroke-width: 4; }
+    svg.animate .flow.on { animation: dash var(--dur, 1.6s) linear infinite; }
+    @keyframes dash { to { stroke-dashoffset: -24.2; } }
+    .self { text-align: center; font-size: 12px; letter-spacing: 1px; color: #6ee7a8; margin-top: -4px; }
+    .pro-chip { font-size: 10px; padding: 2px 6px; border-radius: 6px; border: 1px solid #c084fc; color: #d8b4fe; }
   `];
 }

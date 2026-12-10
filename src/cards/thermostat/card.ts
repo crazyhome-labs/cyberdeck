@@ -98,16 +98,21 @@ export class CyberdeckThermostat extends LitElement {
     const boost = presets.includes('boost');
     const inBoost = a.preset_mode === 'boost';
 
-    return html`<ha-card class=${c.compact ? 'compact' : ''}>
+    const label = this._label(st!, current, target);
+    const heating = label.startsWith(t(this.hass, 'state.heating'));
+    const cooling = label.startsWith(t(this.hass, 'state.cooling'));
+    const cls = [c.compact ? 'compact' : '', heating ? 'heating' : '', cooling ? 'cooling' : ''].filter(Boolean).join(' ');
+    return html`<ha-card class=${cls} style=${`--cd-accent:${color}`}>
       <div class="name">${name}</div>
       <div class="body">
         <svg viewBox="0 0 140 120" class="gauge">
           <path class="track" d=${arcPath(cx, cy, r, a0, a1)} />
-          ${current !== null ? svg`<path class="value" d=${arcPath(cx, cy, r, a0, Math.max(av, a0 + 0.001))} stroke=${color} />` : svg`<path class="value" d="" />`}
+          ${current !== null ? svg`<path class="halo" d=${arcPath(cx, cy, r, a0, Math.max(av, a0 + 0.001))} stroke=${color} />
+            <path class="value" pathLength="1" d=${arcPath(cx, cy, r, a0, Math.max(av, a0 + 0.001))} stroke=${color} />` : svg`<path class="value" d="" />`}
           ${at !== null ? svg`<circle class="tick" cx=${(cx + r * Math.cos(at)).toFixed(2)} cy=${(cy + r * Math.sin(at)).toFixed(2)} r="4" />` : nothing}
           <text class="temp" x="70" y="72" text-anchor="middle" fill=${color}>${current !== null ? fmt(current) : '—'}<tspan class="unit">°</tspan></text>
         </svg>
-        <div class="label" style="color:${color}">${this._label(st!, current, target)}</div>
+        <div class="label" style="color:${color}">${label}</div>
       </div>
       ${c.show_modes !== false || boost ? html`<div class="btns">
         ${c.show_modes !== false ? modes.map((m) => html`<button class="nb" data-action=${m} ?active=${st!.state === m}
@@ -121,16 +126,20 @@ export class CyberdeckThermostat extends LitElement {
   static styles = [cardShell, neonButton, css`
     .body { display: flex; flex-direction: column; align-items: center; }
     .gauge { width: 100%; max-width: 190px; }
-    .track { fill: none; stroke: rgba(255,255,255,.08); stroke-width: 9; stroke-linecap: round; }
-    .value { fill: none; stroke-width: 9; stroke-linecap: round; }
-    .tick { fill: #fff; stroke: #060a10; stroke-width: 2; }
-    .temp { font-size: 30px; font-weight: 300; }
-    .unit { font-size: 16px; }
-    .label { font-size: 12px; letter-spacing: 2px; margin-top: -6px; font-weight: 500; }
+    .track { fill: none; stroke: rgba(255,255,255,.06); stroke-width: 7; stroke-linecap: round; }
+    .value { fill: none; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1 1; animation: draw 1s cubic-bezier(.2,.8,.2,1) both; }
+    .halo { fill: none; stroke-width: 16; stroke-linecap: round; opacity: .12; }
+    .heating .halo, .cooling .halo { animation: breathe 2.6s ease-in-out infinite; }
+    @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    @keyframes breathe { 0%, 100% { opacity: .08; } 50% { opacity: .38; } }
+    .tick { fill: #fff; stroke: #0c111c; stroke-width: 2.5; }
+    .temp { font-size: 32px; font-weight: 200; letter-spacing: -0.5px; }
+    .unit { font-size: 15px; font-weight: 300; }
+    .label { font-size: 11px; letter-spacing: 1.8px; margin-top: -6px; font-weight: 500; opacity: .9; }
     .btns { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
-    .boost[active] { background: rgba(255,0,170,.25); border-color: #ff00aa; }
+    .boost[active] { --cd-accent: #c084fc; }
     .ic { width: 18px; height: 18px; fill: currentColor; display: block; margin: auto; }
-    .boost .ic { fill: #ff6ad5; }
+    .boost .ic { fill: #c9a4ff; }
     .compact .gauge { max-width: 128px; }
     .compact .btns { margin-top: 6px; gap: 4px; }
     .compact .nb { min-width: 30px; min-height: 28px; padding: 4px 6px; }

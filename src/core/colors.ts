@@ -20,6 +20,6 @@ export function coverPosition(e: HassEntity): number {
   return e.state === 'open' ? 100 : 0;
 }
 export function coverColor(position: number, state: string): string {
-  if (state === 'opening' || state === 'closing') return '#ffb300';
-  return position > 0 ? '#ff9f1c' : '#00e5ff';
+  if (state === 'opening' || state === 'closing') return '#ffd27a';
+  return position > 0 ? '#f5b54a' : '#5f7a96';
 }

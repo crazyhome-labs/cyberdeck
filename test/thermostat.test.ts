@@ -135,4 +135,13 @@ describe('cyberdeck-thermostat', () => {
   it('editor element registered', () => {
     expect(customElements.get('cyberdeck-thermostat-editor')).toBeDefined();
   });
+  it('heating card gets the heating class (breathing glow) and a halo arc', async () => {
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving({ hvac_action: 'heating', current_temperature: 20 })]));
+    expect(sr(el).querySelector('ha-card')!.classList.contains('heating')).toBe(true);
+    expect(sr(el).querySelector('path.halo')).not.toBeNull();
+  });
+  it('idle card is calm (no heating class)', async () => {
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving({ hvac_action: 'idle', current_temperature: 23 })]));
+    expect(sr(el).querySelector('ha-card')!.classList.contains('heating')).toBe(false);
+  });
 });
