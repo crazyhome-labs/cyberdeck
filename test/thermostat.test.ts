@@ -1,0 +1,100 @@
+import { describe, it, expect, afterEach } from 'vitest';
+import '../src/index';
+import { mockHass, climateLiving, e, mount, sr, withState } from './fixtures/hass';
+
+const label = (el: HTMLElement) => sr(el).querySelector('.label')!.textContent!.replace(/\s+/g, ' ').trim();
+afterEach(() => { document.body.innerHTML = ''; });
+
+describe('cyberdeck-thermostat', () => {
+  it('is registered with a stub config', () => {
+    const C: any = customElements.get('cyberdeck-thermostat');
+    expect(C).toBeDefined();
+    expect(C.getStubConfig(mockHass([climateLiving()]))).toEqual({ entity: 'climate.living_room' });
+    expect((window as any).customCards.some((c: any) => c.type === 'cyberdeck-thermostat')).toBe(true);
+  });
+  it('shows HEATING with target when below target in heat', async () => {
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving()]));
+    expect(label(el)).toBe('HEATING 22°');
+  });
+  it('shows preset when at/above target', async () => {
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving({ current_temperature: 22.4 })]));
+    expect(label(el)).toBe('COMFORT 22°');
+  });
+  it('shows COOLING when above target in cool', async () => {
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving({ current_temperature: 25, temperature: 24, preset_mode: undefined }, 'cool')]));
+    expect(label(el)).toBe('COOLING 24°');
+  });
+  it('uses temperature_sensor when numeric', async () => {
+    const h = mockHass([climateLiving(), e('sensor.living_room_temp', '19.3', { unit_of_measurement: '°C' })]);
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room', temperature_sensor: 'sensor.living_room_temp' }, h);
+    expect(sr(el).querySelector('.temp')!.textContent).toContain('19.3');
+  });
+  it('hides boost when preset_modes lacks boost', async () => {
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving({ preset_modes: ['comfort', 'eco'] })]));
+    expect(sr(el).querySelector('[data-action="boost"]')).toBeNull();
+  });
+  it('boost toggles to boost then back to return preset', async () => {
+    const h = mockHass([climateLiving()]);
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, h);
+    (sr(el).querySelector('[data-action="boost"]') as HTMLElement).click();
+    expect(h.calls.at(-1)).toEqual(['climate', 'set_preset_mode', { entity_id: 'climate.living_room', preset_mode: 'boost' }]);
+    (el as any).hass = withState(h, climateLiving({ preset_mode: 'boost' }));
+    await (el as any).updateComplete;
+    (sr(el).querySelector('[data-action="boost"]') as HTMLElement).click();
+    expect(h.calls.at(-1)).toEqual(['climate', 'set_preset_mode', { entity_id: 'climate.living_room', preset_mode: 'comfort' }]);
+  });
+  it('heat button calls set_hvac_mode', async () => {
+    const h = mockHass([climateLiving({}, 'off')]);
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, h);
+    (sr(el).querySelector('[data-action="heat"]') as HTMLElement).click();
+    expect(h.calls[0]).toEqual(['climate', 'set_hvac_mode', { entity_id: 'climate.living_room', hvac_mode: 'heat' }]);
+  });
+  it('only shows mode buttons present in hvac_modes', async () => {
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving({ hvac_modes: ['off', 'heat'] })]));
+    expect(sr(el).querySelector('[data-action="cool"]')).toBeNull();
+  });
+  it('unavailable entity shows unavailable and no buttons', async () => {
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([e('climate.living_room', 'unavailable', { friendly_name: 'Living room' })]));
+    expect(sr(el).textContent).toContain('unavailable');
+    expect(sr(el).querySelectorAll('button').length).toBe(0);
+    expect(sr(el).innerHTML).not.toMatch(/NaN/);
+  });
+  it('missing entity does not throw', async () => {
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.nope' }, mockHass([]));
+    expect(sr(el).textContent).toContain('unavailable');
+  });
+  it('fahrenheit range renders without NaN', async () => {
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving({ min_temp: 45, max_temp: 90, current_temperature: 70, temperature: 72 })]));
+    const d = sr(el).querySelector('path.value')!.getAttribute('d')!;
+    expect(d).not.toMatch(/NaN/);
+    expect(sr(el).innerHTML).not.toMatch(/NaN/);
+  });
+  it('missing current_temperature shows a dash', async () => {
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving({ current_temperature: undefined })]));
+    expect(sr(el).querySelector('.temp')!.textContent).toContain('—');
+    expect(sr(el).innerHTML).not.toMatch(/NaN/);
+  });
+  it('shouldUpdate false when only unrelated entity changes', async () => {
+    const h = mockHass([climateLiving(), e('sensor.unrelated', '1')]);
+    const el: any = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, h);
+    el.hass = withState(h, e('sensor.unrelated', '2'));
+    expect(el.shouldUpdate(new Map([['hass', h]]))).toBe(false);
+  });
+  it('shouldUpdate true when own entity changes', async () => {
+    const h = mockHass([climateLiving(), e('sensor.unrelated', '1')]);
+    const el: any = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, h);
+    el.hass = withState(h, climateLiving({ current_temperature: 21 }));
+    expect(el.shouldUpdate(new Map([['hass', h]]))).toBe(true);
+  });
+  it('french labels', async () => {
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving()], 'fr'));
+    expect(label(el)).toBe('CHAUFFE 22°');
+  });
+  it('setConfig rejects non-climate entity', () => {
+    const el: any = document.createElement('cyberdeck-thermostat');
+    expect(() => el.setConfig({ entity: 'light.x' })).toThrow();
+  });
+  it('editor element registered', () => {
+    expect(customElements.get('cyberdeck-thermostat-editor')).toBeDefined();
+  });
+});

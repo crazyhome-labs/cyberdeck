@@ -1,0 +1,122 @@
+import { LitElement, html, svg, css, nothing, type PropertyValues } from 'lit';
+import type { HomeAssistant, HassEntity } from '../../core/types';
+import { isUnavailable } from '../../core/types';
+import { entitiesChanged } from '../../core/changed';
+import { tempColor } from '../../core/colors';
+import { valueToAngle, arcPath } from '../../core/geometry';
+import { t } from '../../core/i18n';
+import { cardShell, neonButton } from '../../core/styles';
+
+export interface ThermostatConfig {
+  type?: string; entity: string; name?: string; temperature_sensor?: string;
+  show_modes?: boolean; boost_return_preset?: string;
+}
+
+const num = (v: unknown): number | null => {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+const fmt = (n: number) => (Math.round(n * 10) / 10).toString();
+const MODE_ICONS: Record<string, string> = { heat: '🔥', cool: '❄', off: '⏻' };
+
+export class CyberdeckThermostat extends LitElement {
+  static properties = { hass: { attribute: false }, _config: { state: true } };
+  hass?: HomeAssistant;
+  private _config?: ThermostatConfig;
+
+  static getStubConfig(hass: HomeAssistant) {
+    const id = Object.keys(hass.states).find((k) => k.startsWith('climate.'));
+    return { entity: id ?? 'climate.example' };
+  }
+  static getConfigElement() { return document.createElement('cyberdeck-thermostat-editor'); }
+
+  setConfig(config: ThermostatConfig) {
+    if (!config?.entity || !config.entity.startsWith('climate.')) throw new Error('cyberdeck-thermostat: "entity" must be a climate entity');
+    this._config = { show_modes: true, boost_return_preset: 'comfort', ...config };
+  }
+  getCardSize() { return 4; }
+
+  private _ids(): string[] {
+    const c = this._config; if (!c) return [];
+    return c.temperature_sensor ? [c.entity, c.temperature_sensor] : [c.entity];
+  }
+
+  protected shouldUpdate(changed: PropertyValues): boolean {
+    if (!changed.has('hass')) return changed.size > 0;
+    if (changed.size > 1) return true;
+    return !!this.hass && entitiesChanged(changed.get('hass') as HomeAssistant | undefined, this.hass, this._ids());
+  }
+
+  private _call(service: string, data: Record<string, unknown>) {
+    this.hass?.callService('climate', service, { entity_id: this._config!.entity, ...data });
+  }
+
+  private _label(st: HassEntity, current: number | null, target: number | null): string {
+    const mode = st.state;
+    const tgt = target !== null ? ` ${fmt(target)}°` : '';
+    if (mode === 'off') return t(this.hass, 'state.off');
+    if (mode === 'heat' && current !== null && target !== null && current < target) return t(this.hass, 'state.heating') + tgt;
+    if (mode === 'cool' && current !== null && target !== null && current > target) return t(this.hass, 'state.cooling') + tgt;
+    const preset = st.attributes.preset_mode;
+    if (preset && preset !== 'none') return String(preset).toUpperCase() + tgt;
+    return t(this.hass, 'state.idle') + tgt;
+  }
+
+  render() {
+    const c = this._config; if (!c || !this.hass) return nothing;
+    const st = this.hass.states[c.entity];
+    const name = c.name ?? st?.attributes.friendly_name ?? c.entity;
+    if (isUnavailable(st)) {
+      return html`<ha-card><div class="name">${name}</div><div class="unavail muted">${t(this.hass, 'state.unavailable')}</div></ha-card>`;
+    }
+    const a = st!.attributes;
+    const sensor = c.temperature_sensor ? num(this.hass.states[c.temperature_sensor]?.state) : null;
+    const current = sensor ?? num(a.current_temperature);
+    const target = num(a.temperature);
+    let min = num(a.min_temp) ?? 7, max = num(a.max_temp) ?? 35;
+    if (!(max > min)) { min = 7; max = 35; }
+    const color = tempColor(current, target, st!.state);
+    const a0 = valueToAngle(min, min, max), a1 = valueToAngle(max, min, max);
+    const av = current !== null ? valueToAngle(current, min, max) : a0;
+    const at = target !== null ? valueToAngle(target, min, max) : null;
+    const cx = 70, cy = 66, r = 52;
+    const modes: string[] = (Array.isArray(a.hvac_modes) ? a.hvac_modes : []).filter((m: string) => ['heat', 'cool', 'off'].includes(m));
+    const presets: string[] = Array.isArray(a.preset_modes) ? a.preset_modes : [];
+    const boost = presets.includes('boost');
+    const inBoost = a.preset_mode === 'boost';
+
+    return html`<ha-card>
+      <div class="name">${name}</div>
+      <div class="body">
+        <svg viewBox="0 0 140 120" class="gauge">
+          <path class="track" d=${arcPath(cx, cy, r, a0, a1)} />
+          ${current !== null ? svg`<path class="value" d=${arcPath(cx, cy, r, a0, Math.max(av, a0 + 0.001))} stroke=${color} />` : svg`<path class="value" d="" />`}
+          ${at !== null ? svg`<circle class="tick" cx=${(cx + r * Math.cos(at)).toFixed(2)} cy=${(cy + r * Math.sin(at)).toFixed(2)} r="4" />` : nothing}
+          <text class="temp" x="70" y="72" text-anchor="middle" fill=${color}>${current !== null ? fmt(current) : '—'}<tspan class="unit">°</tspan></text>
+        </svg>
+        <div class="label" style="color:${color}">${this._label(st!, current, target)}</div>
+      </div>
+      ${c.show_modes !== false || boost ? html`<div class="btns">
+        ${c.show_modes !== false ? modes.map((m) => html`<button class="nb" data-action=${m} ?active=${st!.state === m}
+            title=${t(this.hass, 'action.' + m)} @click=${() => this._call('set_hvac_mode', { hvac_mode: m })}>${MODE_ICONS[m]}</button>`) : nothing}
+        ${boost ? html`<button class="nb boost" data-action="boost" ?active=${inBoost} title=${t(this.hass, 'action.boost')}
+            @click=${() => this._call('set_preset_mode', { preset_mode: inBoost ? c.boost_return_preset : 'boost' })}>🚀</button>` : nothing}
+      </div>` : nothing}
+    </ha-card>`;
+  }
+
+  static styles = [cardShell, neonButton, css`
+    .body { display: flex; flex-direction: column; align-items: center; }
+    .gauge { width: 100%; max-width: 190px; }
+    .track { fill: none; stroke: rgba(255,255,255,.08); stroke-width: 9; stroke-linecap: round; }
+    .value { fill: none; stroke-width: 9; stroke-linecap: round; }
+    .tick { fill: #fff; stroke: #060a10; stroke-width: 2; }
+    .temp { font-size: 30px; font-weight: 300; }
+    .unit { font-size: 16px; }
+    .label { font-size: 12px; letter-spacing: 2px; margin-top: -6px; font-weight: 500; }
+    .btns { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
+    .boost[active] { background: rgba(255,0,170,.25); border-color: #ff00aa; }
+    .unavail { padding: 24px 0; text-align: center; }
+  `];
+}
