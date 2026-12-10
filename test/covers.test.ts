@@ -63,6 +63,37 @@ describe('cyberdeck-covers', () => {
     expect(tube(el, 'cover.garage').querySelector('[data-action="stop"]')).toBeNull();
     expect(tube(el, 'cover.kitchen').querySelector('[data-action="stop"]')).not.toBeNull();
   });
+  const glass = (el: HTMLElement, id: string) => tube(el, id).querySelector('svg.glass')!;
+  const pe = (type: string, o: Record<string, any> = {}) => { const ev = new Event(type, { bubbles: true, composed: true }) as any; ev.button = o.button ?? 0; ev.pointerId = o.pointerId ?? 1; return ev; };
+  it('tap on a tube toggles that cover', async () => {
+    const h = mockHass(covers());
+    const el = await mount('cyberdeck-covers', { entities: IDS }, h);
+    glass(el, 'cover.bedroom').dispatchEvent(pe('pointerdown'));
+    glass(el, 'cover.bedroom').dispatchEvent(pe('pointerup'));
+    expect(h.calls).toEqual([['cover', 'toggle', { entity_id: 'cover.bedroom' }]]);
+  });
+  it('right click does not toggle', async () => {
+    const h = mockHass(covers());
+    const el = await mount('cyberdeck-covers', { entities: IDS }, h);
+    glass(el, 'cover.bedroom').dispatchEvent(pe('pointerdown', { button: 2 }));
+    glass(el, 'cover.bedroom').dispatchEvent(pe('pointerup', { button: 2 }));
+    expect(h.calls).toEqual([]);
+  });
+  it('press on one tube and release on another does not toggle', async () => {
+    const h = mockHass(covers());
+    const el = await mount('cyberdeck-covers', { entities: IDS }, h);
+    glass(el, 'cover.bedroom').dispatchEvent(pe('pointerdown'));
+    glass(el, 'cover.kitchen').dispatchEvent(pe('pointerup'));
+    expect(h.calls).toEqual([]);
+  });
+  it('pointercancel (scroll) does not toggle', async () => {
+    const h = mockHass(covers());
+    const el = await mount('cyberdeck-covers', { entities: IDS }, h);
+    glass(el, 'cover.bedroom').dispatchEvent(pe('pointerdown'));
+    glass(el, 'cover.bedroom').dispatchEvent(pe('pointercancel'));
+    glass(el, 'cover.bedroom').dispatchEvent(pe('pointerup'));
+    expect(h.calls).toEqual([]);
+  });
   it('per-cover up button calls open_cover', async () => {
     const h = mockHass(covers());
     const el = await mount('cyberdeck-covers', { entities: IDS }, h);

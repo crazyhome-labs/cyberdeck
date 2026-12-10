@@ -18,8 +18,6 @@ export class CyberdeckCovers extends LitElement {
   hass?: HomeAssistant;
   private _config?: CoversConfig;
   private _items: Array<{ entity: string; name?: string }> = [];
-  private _press?: number;
-  private _long = false;
 
   static getStubConfig(hass: HomeAssistant) {
     return { entities: Object.keys(hass.states).filter((k) => k.startsWith('cover.')).slice(0, 6) };
@@ -49,18 +47,27 @@ export class CyberdeckCovers extends LitElement {
     this._svc(service, ids);
   }
 
-  private _down(id: string) {
-    this._long = false;
-    clearTimeout(this._press);
-    this._press = window.setTimeout(() => {
-      this._long = true;
+  private _press?: { id: string; pointerId: number; timer: number; long: boolean };
+
+  private _down(ev: PointerEvent, id: string) {
+    if (ev.button !== 0) return;
+    this._cancel();
+    const press = { id, pointerId: ev.pointerId, long: false, timer: 0 };
+    press.timer = window.setTimeout(() => {
+      press.long = true;
       this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true }));
     }, 500);
+    this._press = press;
   }
-  private _up(id: string, avail: boolean) {
-    clearTimeout(this._press);
-    if (!this._long && avail) this._svc('toggle', id);
-    this._long = false;
+  private _up(ev: PointerEvent, id: string, avail: boolean) {
+    const p = this._press;
+    this._cancel();
+    if (!p || ev.button !== 0 || p.id !== id || p.pointerId !== ev.pointerId || p.long) return;
+    if (avail) this._svc('toggle', id);
+  }
+  private _cancel() {
+    if (this._press) clearTimeout(this._press.timer);
+    this._press = undefined;
   }
 
   private _status(st: HassEntity, pos: number): string {
@@ -81,8 +88,9 @@ export class CyberdeckCovers extends LitElement {
     return html`<div class="tube ${unavail ? 'unavailable' : ''}" data-entity=${item.entity}>
       <div class="tname">${name}</div>
       <svg viewBox="0 0 40 104" class="glass"
-        @pointerdown=${() => this._down(item.entity)} @pointerup=${() => this._up(item.entity, !unavail)}
-        @pointerleave=${() => clearTimeout(this._press)}>
+        @pointerdown=${(ev: PointerEvent) => this._down(ev, item.entity)} @pointerup=${(ev: PointerEvent) => this._up(ev, item.entity, !unavail)}
+        @pointercancel=${() => this._cancel()} @pointerleave=${() => this._cancel()}
+        @contextmenu=${(ev: Event) => ev.preventDefault()}>
         <rect x="6" y="2" width="28" height="100" rx="9" class="shell" />
         <rect class="fill" x="8" y=${100 - h} width="24" height=${h} rx="7" fill=${color} />
       </svg>
