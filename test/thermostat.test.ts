@@ -24,6 +24,18 @@ describe('cyberdeck-thermostat', () => {
     const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving({ current_temperature: 25, temperature: 24, preset_mode: undefined }, 'cool')]));
     expect(label(el)).toBe('COOLING 24°');
   });
+  it('hvac_action idle wins over the below-target guess', async () => {
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving({ hvac_action: 'idle' })]));
+    expect(label(el)).toBe('COMFORT 22°');
+  });
+  it('hvac_action heating shown even slightly above target', async () => {
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving({ hvac_action: 'heating', current_temperature: 22.1 })]));
+    expect(label(el)).toBe('HEATING 22°');
+  });
+  it('hvac_action cooling shown', async () => {
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving({ hvac_action: 'cooling', current_temperature: 23.9, temperature: 24, preset_mode: undefined }, 'cool')]));
+    expect(label(el)).toBe('COOLING 24°');
+  });
   it('uses temperature_sensor when numeric', async () => {
     const h = mockHass([climateLiving(), e('sensor.living_room_temp', '19.3', { unit_of_measurement: '°C' })]);
     const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room', temperature_sensor: 'sensor.living_room_temp' }, h);

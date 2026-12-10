@@ -56,8 +56,16 @@ export class CyberdeckThermostat extends LitElement {
     const mode = st.state;
     const tgt = target !== null ? ` ${fmt(target)}°` : '';
     if (mode === 'off') return t(this.hass, 'state.off');
-    if (mode === 'heat' && current !== null && target !== null && current < target) return t(this.hass, 'state.heating') + tgt;
-    if (mode === 'cool' && current !== null && target !== null && current > target) return t(this.hass, 'state.cooling') + tgt;
+    const action = st.attributes.hvac_action;
+    if (typeof action === 'string' && action !== '') {
+      // The integration knows best: trust hvac_action when it reports one.
+      if (action === 'heating') return t(this.hass, 'state.heating') + tgt;
+      if (action === 'cooling') return t(this.hass, 'state.cooling') + tgt;
+    } else {
+      // Fallback guess for integrations without hvac_action.
+      if (mode === 'heat' && current !== null && target !== null && current < target) return t(this.hass, 'state.heating') + tgt;
+      if (mode === 'cool' && current !== null && target !== null && current > target) return t(this.hass, 'state.cooling') + tgt;
+    }
     const preset = st.attributes.preset_mode;
     if (preset && preset !== 'none') return String(preset).toUpperCase() + tgt;
     return t(this.hass, 'state.idle') + tgt;
