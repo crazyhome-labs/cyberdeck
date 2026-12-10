@@ -10,7 +10,7 @@ const RX = {
   home: /home|house|maison|consum|consomm/i,
 };
 
-interface Candidate { id: string; st: HassEntity; reg: EntityEntry; area: string | null; device: string | null }
+interface Candidate { id: string; st: HassEntity; reg: EntityEntry; area: string | null; device: string | null; innerName?: string }
 
 function candidates(input: GenInput, domain: string): Candidate[] {
   const excluded = new Set(input.options?.exclude_entities ?? []);
@@ -64,9 +64,13 @@ export function pickClimates(input: GenInput): Candidate[] {
   return list
     .filter((c) => !wrapped.has(c.id))
     .map((c) => {
-      if (c.area) return c;
-      const inner = list.find((o) => wrapped.get(o.id) === c && o.area);
-      return inner ? { ...c, area: inner.area } : c;
+      const inners = list.filter((o) => wrapped.get(o.id) === c);
+      // The wrapped unit's own name is usually the room ("Salon"), the wrapper's is technical.
+      const innerName = inners.length === 1 ? inners[0].st.attributes.friendly_name : undefined;
+      const withName = innerName ? { ...c, innerName } : c;
+      if (c.area) return withName;
+      const inner = inners.find((o) => o.area);
+      return inner ? { ...withName, area: inner.area } : withName;
     });
 }
 
@@ -113,7 +117,7 @@ export function buildDashboard(input: GenInput): LovelaceConfig {
 
   const climates = pickClimates(input);
   const uniqueIn = (list: Candidate[], c: Candidate) => !!c.area && list.filter((o) => o.area === c.area).length === 1;
-  const label = (list: Candidate[], c: Candidate) => (uniqueIn(list, c) ? name(c) : c.st.attributes.friendly_name ?? c.id);
+  const label = (list: Candidate[], c: Candidate) => (uniqueIn(list, c) ? name(c) : c.innerName ?? c.st.attributes.friendly_name ?? c.id);
   if (climates.length) {
     // Many thermostats: compact cards, 3 per row, so they fit a tablet next to the other sections.
     const many = climates.length > 4;

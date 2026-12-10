@@ -28,6 +28,14 @@ describe('buildDashboard', () => {
     expect(th.map((c) => c.entity).sort()).toEqual(['climate.bedroom', 'climate.living_second', 'climate.living_virtual']);
     expect(th.find((c) => c.entity === 'climate.living_second')!.name).toBe('Living second');
   });
+  it('a wrapper sharing its area is named after the unit it drives', () => {
+    const h = home();
+    h.states['climate.living_unit'].attributes.friendly_name = 'Lounge AC';
+    h.states['climate.living_second'] = e('climate.living_second', 'heat', { preset_modes: ['eco'], friendly_name: 'Living second' });
+    h.entities.push({ entity_id: 'climate.living_second', device_id: null, area_id: 'living', hidden_by: null, disabled_by: null, entity_category: null });
+    const th = ofType(buildDashboard(h), 'thermostat');
+    expect(th.find((c) => c.entity === 'climate.living_virtual')!.name).toBe('Lounge AC');
+  });
   it('one cover per device and no groups, hidden, disabled or unknown covers', () => {
     const ids = coverIds(buildDashboard(home()));
     expect(ids.sort()).toEqual(['cover.bedroom', 'cover.gate', 'cover.kitchen', 'cover.living']);
