@@ -1,4 +1,41 @@
-{"state":{"heating":"CHAUFFE","cooling":"REFROIDIT","idle":"VEILLE","off":"ARRÊT","unavailable":"indisponible","open":"OUVERT","closed":"FERMÉ","partial":"PARTIEL","moving":"EN MOUVEMENT"},
- "action":{"heat":"Chaud","cool":"Froid","off":"Arrêt","boost":"Boost","open_all":"Tout ouvrir","close_all":"Tout fermer","confirm_close_all":"Fermer tous les volets ?"},
- "covers":{"all_closed":"Tout est fermé","open":"ouverts"},
- "energy":{"solar":"Solaire","grid":"Réseau","home":"Maison","self":"autonomie","pro":"Pro"}}
+{
+ "state": {
+  "heating": "CHAUFFE",
+  "cooling": "REFROIDIT",
+  "idle": "VEILLE",
+  "off": "ARRÊT",
+  "unavailable": "indisponible",
+  "open": "OUVERT",
+  "closed": "FERMÉ",
+  "partial": "PARTIEL",
+  "moving": "EN MOUVEMENT"
+ },
+ "action": {
+  "heat": "Chaud",
+  "cool": "Froid",
+  "off": "Arrêt",
+  "boost": "Boost",
+  "open_all": "Tout ouvrir",
+  "close_all": "Tout fermer",
+  "confirm_close_all": "Fermer tous les volets ?"
+ },
+ "covers": {
+  "all_closed": "Tout est fermé",
+  "open": "ouverts"
+ },
+ "energy": {
+  "solar": "Solaire",
+  "grid": "Réseau",
+  "home": "Maison",
+  "self": "autonomie",
+  "pro": "Pro"
+ },
+ "gen": {
+  "title": "Cyberdeck",
+  "climate": "Climat",
+  "covers": "Volets",
+  "energy": "Énergie",
+  "other": "Autres",
+  "home": "Maison"
+ }
+}

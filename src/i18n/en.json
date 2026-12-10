@@ -1,4 +1,41 @@
-{"state":{"heating":"HEATING","cooling":"COOLING","idle":"IDLE","off":"OFF","unavailable":"unavailable","open":"OPEN","closed":"CLOSED","partial":"PARTIAL","moving":"MOVING"},
- "action":{"heat":"Heat","cool":"Cool","off":"Off","boost":"Boost","open_all":"Open all","close_all":"Close all","confirm_close_all":"Close all covers?"},
- "covers":{"all_closed":"All closed","open":"open"},
- "energy":{"solar":"Solar","grid":"Grid","home":"Home","self":"self-sufficiency","pro":"Pro"}}
+{
+ "state": {
+  "heating": "HEATING",
+  "cooling": "COOLING",
+  "idle": "IDLE",
+  "off": "OFF",
+  "unavailable": "unavailable",
+  "open": "OPEN",
+  "closed": "CLOSED",
+  "partial": "PARTIAL",
+  "moving": "MOVING"
+ },
+ "action": {
+  "heat": "Heat",
+  "cool": "Cool",
+  "off": "Off",
+  "boost": "Boost",
+  "open_all": "Open all",
+  "close_all": "Close all",
+  "confirm_close_all": "Close all covers?"
+ },
+ "covers": {
+  "all_closed": "All closed",
+  "open": "open"
+ },
+ "energy": {
+  "solar": "Solar",
+  "grid": "Grid",
+  "home": "Home",
+  "self": "self-sufficiency",
+  "pro": "Pro"
+ },
+ "gen": {
+  "title": "Cyberdeck",
+  "climate": "Climate",
+  "covers": "Covers",
+  "energy": "Energy",
+  "other": "Other",
+  "home": "Home"
+ }
+}

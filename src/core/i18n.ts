@@ -6,7 +6,10 @@ const lookup = (obj: any, key: string): string | undefined => {
   const v = key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), obj);
   return typeof v === 'string' ? v : undefined;
 };
-export function t(hass: HomeAssistant | undefined, key: string): string {
-  const lang = (hass?.locale?.language || hass?.language || 'en').split('-')[0];
+export function tLang(language: string | undefined, key: string): string {
+  const lang = (language || 'en').split('-')[0];
   return lookup(LANGS[lang], key) ?? lookup(en, key) ?? key;
+}
+export function t(hass: HomeAssistant | undefined, key: string): string {
+  return tLang(hass?.locale?.language || hass?.language, key);
 }
