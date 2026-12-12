@@ -144,4 +144,22 @@ describe('cyberdeck-thermostat', () => {
     const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving({ hvac_action: 'idle', current_temperature: 23 })]));
     expect(sr(el).querySelector('ha-card')!.classList.contains('heating')).toBe(false);
   });
+  it('+ and − change the target in one call after a pause, clamped and stepped', async () => {
+    const h = mockHass([climateLiving({ temperature: 22, target_temp_step: 0.5, max_temp: 23 })]);
+    const el = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, h);
+    const up = sr(el).querySelector('[data-action="temp_up"]') as HTMLButtonElement;
+    expect(up.getAttribute('aria-label')).toBe('Raise target temperature');
+    up.click(); up.click(); up.click();
+    await (el as any).updateComplete;
+    expect(label(el)).toContain('23°');
+    expect(h.calls).toEqual([]);
+    await new Promise((r) => setTimeout(r, 750));
+    expect(h.calls).toEqual([['climate', 'set_temperature', { entity_id: 'climate.living_room', temperature: 23 }]]);
+  });
+  it('no setpoint buttons when off or without a target', async () => {
+    const off = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving({}, 'off')]));
+    expect(sr(off).querySelector('[data-action="temp_up"]')).toBeNull();
+    const none = await mount('cyberdeck-thermostat', { entity: 'climate.living_room' }, mockHass([climateLiving({ temperature: undefined })]));
+    expect(sr(none).querySelector('[data-action="temp_down"]')).toBeNull();
+  });
 });

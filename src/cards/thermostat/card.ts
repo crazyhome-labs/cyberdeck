@@ -6,7 +6,7 @@ import { tempColor } from '../../core/colors';
 import { valueToAngle, arcPath } from '../../core/geometry';
 import { t } from '../../core/i18n';
 import { cardShell, neonButton } from '../../core/styles';
-import { mdiFire, mdiSnowflake, mdiPower, mdiRocketLaunch } from '@mdi/js';
+import { mdiFire, mdiSnowflake, mdiPower, mdiRocketLaunch, mdiMinus, mdiPlus } from '@mdi/js';
 
 export interface ThermostatConfig {
   type?: string; entity: string; name?: string; temperature_sensor?: string;
@@ -23,9 +23,12 @@ const MODE_ICONS: Record<string, string> = { heat: mdiFire, cool: mdiSnowflake, 
 const icon = (d: string) => svg`<svg viewBox="0 0 24 24" class="ic"><path d=${d} /></svg>`;
 
 export class CyberdeckThermostat extends LitElement {
-  static properties = { hass: { attribute: false }, _config: { state: true } };
+  static properties = { hass: { attribute: false }, _config: { state: true }, _pending: { state: true } };
   hass?: HomeAssistant;
   private _config?: ThermostatConfig;
+  /** Target shown while taps are being collected; sent once the user pauses. */
+  private _pending: number | null = null;
+  private _timer?: ReturnType<typeof setTimeout>;
 
   static getStubConfig(hass: HomeAssistant) {
     const id = Object.keys(hass.states).find((k) => k.startsWith('climate.'));
@@ -53,6 +56,20 @@ export class CyberdeckThermostat extends LitElement {
   private _call(service: string, data: Record<string, unknown>) {
     this.hass?.callService('climate', service, { entity_id: this._config!.entity, ...data });
   }
+
+  /** One tap = one step; a burst of taps is sent as a single set_temperature after 700 ms. */
+  private _step(dir: 1 | -1, base: number, step: number, min: number, max: number) {
+    const from = this._pending ?? base;
+    const next = Math.min(max, Math.max(min, Math.round((from + dir * step) / step) * step));
+    this._pending = Math.round(next * 10) / 10;
+    clearTimeout(this._timer);
+    this._timer = setTimeout(() => {
+      const v = this._pending; this._pending = null;
+      if (v !== null) this._call('set_temperature', { temperature: v });
+    }, 700);
+  }
+
+  disconnectedCallback() { super.disconnectedCallback(); clearTimeout(this._timer); }
 
   private _label(st: HassEntity, current: number | null, target: number | null): string {
     const mode = st.state;
@@ -85,7 +102,9 @@ export class CyberdeckThermostat extends LitElement {
     const a = st!.attributes;
     const sensor = c.temperature_sensor ? num(this.hass.states[c.temperature_sensor]?.state) : null;
     const current = sensor ?? num(a.current_temperature);
-    const target = num(a.temperature);
+    const realTarget = num(a.temperature);
+    const target = this._pending ?? realTarget;
+    const step = num(a.target_temp_step) ?? 0.5;
     let min = num(a.min_temp) ?? 7, max = num(a.max_temp) ?? 35;
     if (!(max > min)) { min = 7; max = 35; }
     const color = tempColor(current, target, st!.state);
@@ -112,12 +131,18 @@ export class CyberdeckThermostat extends LitElement {
           ${at !== null ? svg`<circle class="tick" cx=${(cx + r * Math.cos(at)).toFixed(2)} cy=${(cy + r * Math.sin(at)).toFixed(2)} r="4" />` : nothing}
           <text class="temp" x="70" y="72" text-anchor="middle" fill=${color}>${current !== null ? fmt(current) : '—'}<tspan class="unit">°</tspan></text>
         </svg>
-        <div class="label" style="color:${color}">${label}</div>
+        <div class="setrow">
+          ${realTarget !== null && st!.state !== 'off' ? html`<button class="nb adj" data-action="temp_down" aria-label=${t(this.hass, 'action.temp_down')} title=${t(this.hass, 'action.temp_down')}
+              ?disabled=${target! <= min} @click=${() => this._step(-1, realTarget, step, min, max)}>${icon(mdiMinus)}</button>` : nothing}
+          <div class="label ${this._pending !== null ? 'pending' : ''}" style="color:${color}">${label}</div>
+          ${realTarget !== null && st!.state !== 'off' ? html`<button class="nb adj" data-action="temp_up" aria-label=${t(this.hass, 'action.temp_up')} title=${t(this.hass, 'action.temp_up')}
+              ?disabled=${target! >= max} @click=${() => this._step(1, realTarget, step, min, max)}>${icon(mdiPlus)}</button>` : nothing}
+        </div>
       </div>
       ${c.show_modes !== false || boost ? html`<div class="btns">
         ${c.show_modes !== false ? modes.map((m) => html`<button class="nb" data-action=${m} ?active=${st!.state === m}
-            title=${t(this.hass, 'action.' + m)} @click=${() => this._call('set_hvac_mode', { hvac_mode: m })}>${icon(MODE_ICONS[m])}</button>`) : nothing}
-        ${boost ? html`<button class="nb boost" data-action="boost" ?active=${inBoost} title=${t(this.hass, 'action.boost')}
+            aria-label=${t(this.hass, 'action.' + m)} title=${t(this.hass, 'action.' + m)} @click=${() => this._call('set_hvac_mode', { hvac_mode: m })}>${icon(MODE_ICONS[m])}</button>`) : nothing}
+        ${boost ? html`<button class="nb boost" data-action="boost" ?active=${inBoost} aria-label=${t(this.hass, 'action.boost')} title=${t(this.hass, 'action.boost')}
             @click=${() => this._call('set_preset_mode', { preset_mode: inBoost ? (presets.includes(c.boost_return_preset!) ? c.boost_return_preset : presets.find((p) => p !== 'boost')) : 'boost' })}>${icon(mdiRocketLaunch)}</button>` : nothing}
       </div>` : nothing}
     </ha-card>`;
@@ -135,14 +160,17 @@ export class CyberdeckThermostat extends LitElement {
     .tick { fill: #fff; stroke: #0c111c; stroke-width: 2.5; }
     .temp { font-size: 32px; font-weight: 200; letter-spacing: -0.5px; }
     .unit { font-size: 15px; font-weight: 300; }
-    .label { font-size: 11px; letter-spacing: 1.8px; margin-top: -6px; font-weight: 500; opacity: .9; }
+    .setrow { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: -6px; }
+    .label { font-size: 12px; letter-spacing: 1.8px; font-weight: 500; opacity: .9; min-width: 7em; text-align: center; }
+    .label.pending { opacity: 1; text-shadow: 0 0 10px currentColor; }
+    .nb.adj { border-radius: 50%; min-width: 40px; min-height: 40px; padding: 0; }
     .btns { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
     .boost[active] { --cd-accent: #c084fc; }
     .ic { width: 18px; height: 18px; fill: currentColor; display: block; margin: auto; }
     .boost .ic { fill: #c9a4ff; }
     .compact .gauge { max-width: 128px; }
     .compact .btns { margin-top: 6px; gap: 4px; }
-    .compact .nb { min-width: 30px; min-height: 28px; padding: 4px 6px; }
+    .compact .nb { min-width: 40px; min-height: 40px; padding: 4px 6px; }
     .unavail { padding: 24px 0; text-align: center; }
   `];
 }

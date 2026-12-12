@@ -17,7 +17,12 @@
     "boost": "Boost",
     "open_all": "Open all",
     "close_all": "Close all",
-    "confirm_close_all": "Close all covers?"
+    "confirm_close_all": "Close all covers?",
+    "temp_down": "Lower target temperature",
+    "temp_up": "Raise target temperature",
+    "open": "Open",
+    "stop": "Stop",
+    "close": "Close"
   },
   "covers": {
     "all_closed": "All closed",
@@ -28,7 +33,8 @@
     "grid": "Grid",
     "home": "Home",
     "self": "self-sufficiency",
-    "pro": "Pro"
+    "pro": "Pro",
+    "export": "Export"
   },
   "gen": {
     "title": "Cyberdeck",

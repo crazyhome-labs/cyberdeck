@@ -22,7 +22,7 @@ export const neonButton = css`
   button.nb {
     background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.09);
     color: #c9d4e5; border-radius: 12px; padding: 6px 8px; font: inherit; font-size: 12px; cursor: pointer;
-    min-width: 34px; min-height: 30px; transition: background .2s, border-color .2s, box-shadow .2s, transform .1s;
+    min-width: 40px; min-height: 40px; transition: background .2s, border-color .2s, box-shadow .2s, transform .1s;
   }
   button.nb:active { transform: scale(.95); }
   button.nb[active] { background: color-mix(in srgb, var(--cd-accent) 22%, transparent); border-color: color-mix(in srgb, var(--cd-accent) 70%, transparent);
