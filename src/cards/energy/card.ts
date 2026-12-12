@@ -87,7 +87,7 @@ export class CyberdeckEnergy extends LitElement {
         <path class="flow grid ${f.dir !== 'none' ? 'on' : ''}" data-dir=${f.dir}
           d=${f.dir === 'export' ? 'M 306 190 L 94 190' : 'M 94 190 L 306 190'} stroke=${gridColor} style=${`--dur:${dur(Math.abs(f.grid ?? 0))}s`} />
         ${c.solar_power ? this._node('solar', 200, 50, t(this.hass, 'energy.solar'), solarW === null ? '—' : formatPower(solarW), C.solar, c.solar_power) : nothing}
-        ${this._node('grid', 60, 190, t(this.hass, 'energy.grid'), f.grid === null ? '—' : formatPower(f.grid), gridColor, c.grid_power)}
+        ${this._node('grid', 60, 190, t(this.hass, f.dir === 'export' ? 'energy.export' : 'energy.grid'), f.grid === null ? '—' : formatPower(f.dir === 'export' ? Math.abs(f.grid) : f.grid), gridColor, c.grid_power)}
         ${this._node('home', 340, 190, t(this.hass, 'energy.home'), formatPower(f.home), C.home, c.home_power, f.self ?? undefined)}
       </svg>
       <div class="self">${f.self === null ? '—' : `${Math.round(f.self)}%`} ${t(this.hass, 'energy.self')}</div>
@@ -99,7 +99,7 @@ export class CyberdeckEnergy extends LitElement {
     svg { width: 100%; display: block; }
     .disc { fill: rgba(12,17,28,.95); stroke-width: 1.5; }
     .ring { fill: none; stroke-width: 3; stroke-linecap: round; transition: stroke-dasharray .8s; }
-    .lbl { fill: #8d9bb3; font-size: 10px; letter-spacing: 1.2px; }
+    .lbl { fill: #8d9bb3; font-size: 12px; letter-spacing: 1.2px; }
     .val { font-size: 15px; font-weight: 300; }
     .node { cursor: pointer; }
     .flow { fill: none; stroke-width: 2; opacity: .12; stroke-linecap: round; }

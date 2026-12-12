@@ -33,9 +33,9 @@ Good to know: entities defined in YAML without a `unique_id` are not in Home Ass
 
 | Card | What it shows |
 |------|---------------|
-| `custom:cyberdeck-thermostat` | Arc gauge, live state (HEATING / COOLING / preset), heat / cool / off buttons, one-tap boost |
-| `custom:cyberdeck-covers` | One neon tube per cover with position, status and ▲ ■ ▼, plus open-all / close-all |
-| `custom:cyberdeck-energy` | Solar / grid / home flows with self-sufficiency ring |
+| `custom:cyberdeck-thermostat` | Arc gauge, live state (HEATING / COOLING / preset), − / + target buttons, heat / cool / off buttons, one-tap boost |
+| `custom:cyberdeck-covers` | One neon tube per cover with position, status and finger-sized ▲ ■ ▼, plus open-all / close-all |
+| `custom:cyberdeck-energy` | Solar / grid / home flows (import or export, clearly labelled) with self-sufficiency |
 | `custom:cyberdeck-setup` | One button that creates the Cyberdeck dashboard |
 
 All three have a visual editor and speak English and French.

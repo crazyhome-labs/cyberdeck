@@ -18,7 +18,12 @@ describe('cyberdeck-covers', () => {
   });
   it('counts open covers', async () => {
     const el = await mount('cyberdeck-covers', { entities: IDS }, mockHass(covers()));
-    expect(sr(el).querySelector('.count')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('2 / 4');
+    expect(sr(el).querySelector('.count')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('2 / 4 open');
+  });
+  it('tube buttons are touch-sized and named for screen readers', async () => {
+    const el = await mount('cyberdeck-covers', { entities: IDS }, mockHass(covers()));
+    const b = sr(el).querySelector('.tube [data-action="open"]')!;
+    expect(b.getAttribute('aria-label')).toMatch(/^Open /);
   });
   it('all closed text when none open', async () => {
     const h = mockHass(covers().map((c) => ({ ...c, state: 'closed', attributes: { ...c.attributes, current_position: 0 } })));

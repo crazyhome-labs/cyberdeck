@@ -15,9 +15,10 @@ describe('cyberdeck-energy', () => {
     const el: any = document.createElement('cyberdeck-energy');
     expect(() => el.setConfig({ solar_power: 'sensor.x' })).toThrow();
   });
-  it('export shows home→grid flow and negative grid value', async () => {
+  it('export shows home→grid flow, an Export label and a positive value', async () => {
     const el = await mount('cyberdeck-energy', CONF, mockHass(energy('3000', '-1.2')));
-    expect(txt(el, '.node.grid .val')).toBe('-1.2 kW');
+    expect(txt(el, '.node.grid .val')).toBe('1.2 kW');
+    expect(txt(el, '.node.grid .lbl')).toBe('Export');
     expect(sr(el).querySelector('.flow.grid')!.getAttribute('data-dir')).toBe('export');
   });
   it('import shows grid→home flow', async () => {
@@ -35,7 +36,7 @@ describe('cyberdeck-energy', () => {
   it('grid_export_negative false inverts the sign', async () => {
     const el = await mount('cyberdeck-energy', { ...CONF, grid_export_negative: false }, mockHass(energy('3000', '1.2')));
     expect(sr(el).querySelector('.flow.grid')!.getAttribute('data-dir')).toBe('export');
-    expect(txt(el, '.node.grid .val')).toBe('-1.2 kW');
+    expect(txt(el, '.node.grid .val')).toBe('1.2 kW');
   });
   it('solar unavailable shows dash and counts as 0', async () => {
     const h = mockHass([...energy('3000', '0.5'), e('sensor.solar_power', 'unavailable', { unit_of_measurement: 'W' })]);
